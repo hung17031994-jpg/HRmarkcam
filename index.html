@@ -197,6 +197,8 @@
     }
 
     .tm-divider {
+      position: relative;
+      top: -0.2px;
       width: 2.5px;
       height: 41px;
       margin-top: 0px;
@@ -259,18 +261,18 @@
     .tm-logo-text span {
       color: var(--tm-yellow);
     }
-    /* Cho 100% Chân thực to lên xíu, mép số 1 vừa đứng trước chữ T của Timemark 1 tí */
+    /* Dời 100% Chân thực qua phải 1 tí xíu xiu nữa */
     .tm-authentic-sub {
       font-size: 9.4px;
       font-weight: 400;
       color: rgba(255, 255, 255, 0.95);
       margin-top: 2px;
-      margin-right: 4px;
+      margin-right: 1.2px;
       letter-spacing: 0.1px;
       white-space: nowrap;
     }
 
-    /* Dòng mã xác thực dọc mép phải (khiên sát gần barcode) */
+    /* Dòng mã xác thực dọc mép phải */
     .tm-side-verified {
       position: absolute;
       right: 6px;
@@ -530,11 +532,11 @@
       <div class="tm-overlay" id="tmOverlay">
         <div class="tm-bottom-left" id="domBottomLeft">
           <div class="tm-time-row" id="domTimeRow">
-            <div class="tm-time" id="uiTime">07:48</div>
+            <div class="tm-time" id="uiTime">09:32</div>
             <div class="tm-divider" id="domDivider"></div>
             <div class="tm-date-col" id="domDateCol">
-              <div class="tm-date" id="uiDate">06 Tháng 12,2026</div>
-              <div class="tm-day" id="uiDay">Chủ Nhật</div>
+              <div class="tm-date" id="uiDate">08 Tháng 12,2026</div>
+              <div class="tm-day" id="uiDay">Thứ Ba</div>
             </div>
           </div>
 
@@ -797,7 +799,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
       updateClock();
     }
 
-    // Khởi động camera ổn định (ưu tiên camera sau, tự fallback thiết bị nếu trình duyệt kén constraints)
     async function startCamera() {
       el.camStatus.classList.remove('show');
 
@@ -815,7 +816,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
       const wantBack = state.facingMode === 'environment';
       let stream = null;
 
-      // Bước 1: Thử gọi getUserMedia với facingMode chuẩn, không ép aspectRatio cứng
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
@@ -829,7 +829,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
         console.warn('Thử lần 1 thất bại, chuyển sang tìm deviceId:', e1);
       }
 
-      // Bước 2: Nếu trình duyệt từ chối hoặc chọn nhầm cam, liệt kê thiết bị để ép đúng cam sau/trước
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoInputs = devices.filter(d => d.kind === 'videoinput');
@@ -857,7 +856,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
         console.warn('Enumerate devices fallback:', e2);
       }
 
-      // Bước 3: Fallback cơ bản nhất { video: true }
       if (!stream) {
         try {
           stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -899,7 +897,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
       );
     }
 
-    // Vẽ đúng 100% vector SVG viewBox="0 0 24 24" của màn xem live lên Canvas với nét mảnh 1.2/24
     function drawExactLiveShield(ctx, cx, cy, size, color) {
       ctx.save();
       const s = size / 24;
@@ -1005,7 +1002,6 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
       }
     }
 
-    // Chụp & mở màn xem trước để kiểm tra trước khi tải xuống hoặc chụp lại
     async function captureToPreview() {
       await document.fonts.ready;
 
@@ -1030,12 +1026,12 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
       // 1. Cụm Giờ
       drawDomLines(ctx, el.uiTime, vpRect, scale);
 
-      // 2. Thanh dọc vàng
+      // 2. Thanh dọc vàng (nhỉnh cao thêm 1 xíu)
       const divRect = el.domDivider.getBoundingClientRect();
       ctx.fillStyle = '#f5b82e';
       ctx.fillRect(
         (divRect.left - vpRect.left) * scale,
-        (divRect.top - vpRect.top) * scale,
+        (divRect.top - vpRect.top) * scale - 2.5 * scale,
         divRect.width * scale,
         divRect.height * scale
       );
@@ -1056,13 +1052,13 @@ P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
         drawDomLines(ctx, el.domAuthenticSub, vpRect, scale);
       }
 
-      // 6. Dòng mã xác thực dọc cạnh phải + Khiên vector đúng 100% màn xem live
+      // 6. Dòng mã xác thực dọc cạnh phải + Dời khiên lên trên 1 xíu cho gần barcode
       if (state.showVerified) {
         const shieldRect = el.domShieldIcon.getBoundingClientRect();
         const textRect = el.uiVerifyCode.getBoundingClientRect();
 
         const shieldCx = (shieldRect.left - vpRect.left + shieldRect.width / 2) * scale;
-        const shieldCy = (shieldRect.top - vpRect.top + shieldRect.height / 2) * scale;
+        const shieldCy = (shieldRect.top - vpRect.top + shieldRect.height / 2) * scale - 1.5 * scale;
         const shieldSize = Math.max(shieldRect.width, shieldRect.height) * scale;
 
         ctx.save();
