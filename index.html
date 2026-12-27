@@ -1,1164 +1,2519 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#111111">
-  <title>TimeMark Camera (3:4)</title>
-
-  <!-- Tải trước (Preload) Google Fonts: Big Shoulders Text & Roboto -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Text:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Text:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý & Sắp Lịch PG</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    :root {
-      --tm-yellow: #f5b82e;
-      --bg-dark: #0d0d0d;
-      --panel-bg: rgba(20, 20, 20, 0.95);
-      --border-color: rgba(255, 255, 255, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      background: var(--bg-dark);
-      color: #fff;
-      font-family: 'Roboto', sans-serif;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Màn hình chờ tải font */
-    #fontLoader {
-      position: fixed;
-      inset: 0;
-      background: #0d0d0d;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      transition: opacity 0.25s ease;
+    /* Semantic surfaces adapting cleanly to both light & dark themes */
+    .surface-card {
+      background: var(--card);
+      border: 1px solid var(--border);
     }
-    #fontLoader.hidden {
-      opacity: 0;
-      pointer-events: none;
+    .surface-subtle {
+      background: color-mix(in srgb, var(--foreground) 4%, transparent);
     }
-    .spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid rgba(245, 184, 46, 0.25);
-      border-top-color: var(--tm-yellow);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+    .surface-thead {
+      background: color-mix(in srgb, var(--card) 92%, var(--foreground) 8%);
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .surface-hover:hover {
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    }
+    .border-soft {
+      border-color: var(--border);
+    }
+    .grid-cell {
+      border-right: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    }
+    .grid-head-cell {
+      border-right: 1px solid color-mix(in srgb, var(--border) 95%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .grid-cell:last-child, .grid-head-cell:last-child {
+      border-right: none;
+    }
 
-    /* Thanh trên cùng */
-    .top-bar {
-      height: 48px;
-      padding: 0 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #141414;
-      border-bottom: 1px solid var(--border-color);
-      z-index: 20;
-      flex-shrink: 0;
+    .tint-primary {
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
     }
-    .brand {
-      font-weight: 700;
-      font-size: 17px;
-      letter-spacing: 0.3px;
+    .tint-primary-border {
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+      color: var(--primary);
     }
-    .brand span { color: var(--tm-yellow); }
+    .tint-success {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+    }
+    .tint-warning {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+    }
+    .tint-error {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+    }
+    .tint-neutral {
+      background: color-mix(in srgb, var(--foreground) 7%, transparent);
+      color: var(--muted-foreground);
+    }
 
-    .top-actions {
-      display: flex;
-      gap: 8px;
+    .col-today {
+      background: color-mix(in srgb, var(--primary) 6%, transparent);
     }
-    .btn-icon {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid var(--border-color);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 8px;
+    .col-weekend {
+      background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+    }
+    .row-zebra td {
+      background-color: color-mix(in srgb, var(--foreground) 1.8%, transparent);
+    }
+    .row-zebra td.sticky-col-left {
+      background-color: color-mix(in srgb, var(--card) 97%, var(--foreground) 3%);
+    }
+    .row-highlight td {
+      background-color: color-mix(in srgb, var(--primary) 11%, transparent) !important;
+      transition: background-color 0.4s ease;
+    }
+    .row-hover:hover td {
+      background-color: color-mix(in srgb, var(--foreground) 3.8%, transparent);
+    }
+    .row-hover:hover td.sticky-col-left {
+      background-color: color-mix(in srgb, var(--card) 94%, var(--foreground) 6%);
+    }
+
+    /* Venue select dropdown inside schedule row */
+    .venue-select {
+      width: 100%;
+      min-width: 155px;
+      height: 34px;
+      padding: 0 26px 0 9px;
       font-size: 13px;
-      font-family: 'Roboto', sans-serif;
+      font-weight: 500;
+      border-radius: 7px;
+      border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+      background-color: var(--card);
+      color: var(--foreground);
       cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .venue-select:hover {
+      border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+    }
+    .venue-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .venue-select-empty {
+      color: var(--muted-foreground);
+      font-weight: 400;
+    }
+
+    /* PG trigger button inside each day cell */
+    .pg-select-btn {
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 22px 4px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--foreground);
+      font-size: 13px;
+      text-align: left;
+      position: relative;
       display: flex;
       align-items: center;
       gap: 4px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
-    .btn-icon:active { transform: scale(0.96); }
-
-    /* Vùng chứa giữa: ép khung tỷ lệ 3:4 chuẩn */
-    .stage-area {
-      flex: 1;
-      background: #080808;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
-      overflow: hidden;
-      position: relative;
+    .pg-select-btn:hover:not(:disabled) {
+      background: var(--card);
+      border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
     }
-
-    .viewport-3-4 {
-      position: relative;
-      aspect-ratio: 3 / 4;
-      width: auto;
-      height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      background: #000;
-      overflow: hidden;
-      box-shadow: 0 0 24px rgba(0, 0, 0, 0.7);
+    .pg-select-btn:focus-visible {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
     }
-
-    @media (max-aspect-ratio: 3/4) {
-      .viewport-3-4 {
-        width: 100%;
-        height: auto;
-      }
-    }
-
-    video, #uploadedPreview {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    #uploadedPreview { display: none; }
-
-    /* Thông báo trạng thái camera nếu cần */
-    #camStatus {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: rgba(0, 0, 0, 0.78);
-      z-index: 15;
-      padding: 20px;
-      text-align: center;
-      font-size: 13px;
-      color: #ddd;
-    }
-    #camStatus.show { display: flex; }
-
-    /* ================= WATERMARK CHUẨN TIMEMARK ================= */
-    .tm-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-      z-index: 10;
-    }
-
-    /* Cụm dưới bên trái */
-    .tm-bottom-left {
-      position: absolute;
-      left: 16px;
-      bottom: 16px;
-      max-width: 74%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .tm-time-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      height: 46px;
-    }
-
-    .tm-time {
-      font-family: 'Big Shoulders Text', sans-serif;
+    .pg-select-btn.is-filled {
+      background: color-mix(in srgb, var(--primary) 9%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 28%, transparent);
       font-weight: 500;
-      font-size: 52px;
-      line-height: 46px;
-      height: 46px;
-      letter-spacing: 0.5px;
-      color: #ffffff;
     }
-
-    .tm-divider {
-      position: relative;
-      top: -0.2px;
-      width: 2.5px;
-      height: 41px;
-      margin-top: 0px;
-      background: var(--tm-yellow);
-      border-radius: 1px;
-      flex-shrink: 0;
+    .pg-select-btn.is-conflict {
+      background: color-mix(in srgb, var(--warning) 13%, transparent) !important;
+      border-color: color-mix(in srgb, var(--warning) 65%, transparent) !important;
     }
-
-    .tm-date-col {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 41px;
-      margin-top: 0px;
-      padding: 0;
+    .pg-select-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
     }
-    .tm-date {
-      font-size: 13px;
-      font-weight: 400;
-      color: #ffffff;
-      line-height: 13px;
-    }
-    .tm-day {
-      font-size: 13px;
-      font-weight: 400;
-      color: #ffffff;
-      line-height: 13px;
-    }
-
-    .tm-address {
-      font-size: 14px;
-      font-weight: 400;
-      line-height: 1.35;
-      color: #ffffff;
-    }
-
-    .tm-extra-line {
-      font-size: 12.5px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.94);
-      line-height: 1.3;
-    }
-
-    /* Cụm Timemark + 100% Chân thực ở góc dưới bên phải */
-    .tm-bottom-right {
-      position: absolute;
-      right: 16px;
-      bottom: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      line-height: 1.1;
-    }
-    .tm-logo-text {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      color: #ffffff;
-    }
-    .tm-logo-text span {
-      color: var(--tm-yellow);
-    }
-    /* Dời 100% Chân thực qua phải 1 tí xíu xiu nữa */
-    .tm-authentic-sub {
-      font-size: 9.4px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.95);
-      margin-top: 2px;
-      margin-right: 1.2px;
-      letter-spacing: 0.1px;
-      white-space: nowrap;
-    }
-
-    /* Dòng mã xác thực dọc mép phải */
-    .tm-side-verified {
+    .pg-select-chevron {
       position: absolute;
       right: 6px;
-      top: 41%;
-      transform: translateY(-50%) rotate(-90deg);
-      transform-origin: right center;
-      display: flex;
-      align-items: center;
-      gap: 1.5px;
-      font-size: 9.5px;
-      font-weight: 400;
-      letter-spacing: 0.35px;
-      color: rgba(255, 255, 255, 0.9);
-      white-space: nowrap;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted-foreground);
+      opacity: 0.55;
+      pointer-events: none;
     }
-    .tm-shield-icon {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      flex-shrink: 0;
+    .pg-select-btn:hover:not(:disabled) .pg-select-chevron {
+      opacity: 1;
+      color: var(--primary);
     }
 
-    /* Bảng điều khiển dưới cùng */
-    .controls {
-      background: #141414;
-      border-top: 1px solid var(--border-color);
-      padding: 10px 16px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      z-index: 20;
-      flex-shrink: 0;
-    }
-    .shutter-btn {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: #fff;
-      border: 4px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 0 0 2px #111 inset;
-      cursor: pointer;
-      transition: transform 0.1s ease;
-    }
-    .shutter-btn:active { transform: scale(0.88); }
-
-    /* Drawer Cài đặt Watermark */
-    .settings-drawer {
-      position: fixed;
+    /* Sticky table helpers */
+    .sticky-col-left {
+      position: sticky;
       left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--panel-bg);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border-color);
-      border-radius: 16px 16px 0 0;
-      padding: 16px;
-      z-index: 50;
-      transform: translateY(105%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      max-height: 85dvh;
-      overflow-y: auto;
+      z-index: 10;
+      background: var(--card);
     }
-    .settings-drawer.open { transform: translateY(0); }
-
-    .drawer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-color);
+    .sticky-header-row th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: color-mix(in srgb, var(--card) 93%, var(--foreground) 7%);
     }
-    .drawer-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--tm-yellow);
+    .sticky-header-row th.sticky-col-left {
+      z-index: 25;
+    }
+    .sticky-shadow {
+      box-shadow: 1px 0 0 var(--border);
     }
 
-    .form-grid {
-      display: grid;
-      gap: 10px;
-    }
-    .row-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .input-with-btn {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
-    .input-with-btn input {
-      flex: 1;
-    }
-    .btn-random {
-      background: rgba(245, 184, 46, 0.16);
-      border: 1px solid rgba(245, 184, 46, 0.5);
-      color: var(--tm-yellow);
-      padding: 0 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      font-family: 'Roboto', sans-serif;
-      cursor: pointer;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .btn-random:active { transform: scale(0.96); }
+    /* Heatmap intensity cells */
+    .hm-0 { background: color-mix(in srgb, var(--foreground) 4%, transparent); color: var(--muted-foreground); }
+    .hm-1 { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--foreground); }
+    .hm-2 { background: color-mix(in srgb, var(--primary) 34%, transparent); color: var(--foreground); }
+    .hm-3 { background: color-mix(in srgb, var(--success) 32%, transparent); color: var(--foreground); }
+    .hm-high { background: color-mix(in srgb, var(--warning) 38%, transparent); color: var(--foreground); }
 
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: #bbb;
-      margin-bottom: 4px;
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 32%, transparent);
+      border-radius: 999px;
     }
-    .field input, .field textarea {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border-color);
-      color: #fff;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: 'Roboto', sans-serif;
-      font-size: 13.5px;
-      color-scheme: dark;
-    }
-    .field input:focus, .field textarea:focus {
-      outline: none;
-      border-color: var(--tm-yellow);
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 52%, transparent);
     }
 
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .toggle-label {
-      font-size: 13.5px;
-      font-weight: 400;
-    }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 42px;
-      height: 22px;
-      flex-shrink: 0;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #444;
-      transition: 0.25s;
-      border-radius: 22px;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 16px;
-      width: 16px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.25s;
-      border-radius: 50%;
-    }
-    input:checked + .slider { background-color: var(--tm-yellow); }
-    input:checked + .slider:before {
-      transform: translateX(20px);
-      background-color: #111;
-    }
+    .toast-enter { animation: toastIn 0.18s ease-out; }
 
-    /* Màn hình xem trước ảnh đã chụp */
-    #resultModal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.95);
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      gap: 16px;
-    }
-    #resultModal.show { display: flex; }
-    #resultImg {
-      aspect-ratio: 3 / 4;
-      max-width: 100%;
-      max-height: 76dvh;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.85);
-    }
-    .modal-btns {
-      display: flex;
-      gap: 14px;
+    .popover-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px color-mix(in srgb, #000 18%, transparent);
     }
     .btn-primary {
-      background: var(--tm-yellow);
-      color: #111;
-      border: none;
-      padding: 10px 22px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-family: 'Roboto', sans-serif;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition: filter 0.12s ease, transform 0.08s ease;
     }
-    .btn-primary:active { transform: scale(0.96); }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: translateY(0.5px); }
+    .btn-outline {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-outline:hover {
+      background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+
+    input[type="text"], input[type="number"], input[type="tel"], select.field, textarea {
+      color: var(--foreground);
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    input[type="text"]:focus, input[type="number"]:focus, input[type="tel"]:focus, select.field:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .modal-backdrop {
+      background: color-mix(in srgb, #000 45%, transparent);
+      backdrop-filter: blur(2px);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body>
+<body class="min-h-screen antialiased">
+  <div class="max-w-[1460px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
 
-  <!-- Màn hình chờ tải Font -->
-  <div id="fontLoader">
-    <div class="spinner"></div>
-    <div style="font-size: 13px; color: #ccc;">Đang tải font Big Shoulders...</div>
-  </div>
-
-  <!-- Thanh tiêu đề -->
-  <div class="top-bar">
-    <div class="brand"><span>Time</span>mark Camera <span style="font-size:12px;color:#aaa;">3:4</span></div>
-    <div class="top-actions">
-      <button class="btn-icon" id="btnSwitchCam">🔄 Đổi Cam</button>
-      <button class="btn-icon" id="btnSettings">⚙️ Tùy chỉnh</button>
-    </div>
-  </div>
-
-  <!-- Vùng chứa khung tỷ lệ 3:4 -->
-  <div class="stage-area">
-    <div class="viewport-3-4" id="viewport">
-      <video id="video" autoplay playsinline muted></video>
-      <img id="uploadedPreview" alt="Preview">
-
-      <div id="camStatus">
-        <div id="camStatusText">Đang khởi động camera sau...</div>
-        <button class="btn-primary" id="btnRetryCam" style="padding:8px 16px;font-size:13px;">📷 Bật lại Camera</button>
-      </div>
-
-      <!-- Lớp Watermark trực tiếp trên camera -->
-      <div class="tm-overlay" id="tmOverlay">
-        <div class="tm-bottom-left" id="domBottomLeft">
-          <div class="tm-time-row" id="domTimeRow">
-            <div class="tm-time" id="uiTime">09:32</div>
-            <div class="tm-divider" id="domDivider"></div>
-            <div class="tm-date-col" id="domDateCol">
-              <div class="tm-date" id="uiDate">08 Tháng 12,2026</div>
-              <div class="tm-day" id="uiDay">Thứ Ba</div>
-            </div>
+    <!-- Header -->
+    <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg tint-primary flex items-center justify-center shrink-0 font-semibold text-sm border border-[var(--border)]">
+            PG
           </div>
-
-          <div class="tm-address" id="uiAddress">Nhà Thuốc Nhật Huy 477B/3A Mã Lò,<br>P.Bình Hưng Hòa, TP.Hồ Chí Minh</div>
-          <div class="tm-extra-line" id="uiCoordLine" style="display:none;">10.776889°N, 106.700806°E</div>
-          <div class="tm-extra-line" id="uiNoteLine" style="display:none;"></div>
+          <div class="min-w-0">
+            <h1 class="text-lg font-semibold tracking-tight text-[var(--foreground)] leading-tight">
+              Quản Lý &amp; Sắp Lịch PG
+            </h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">
+              Tự quản lý quán &amp; PG · Chọn quán liên kết · Theo dõi tần suất tuần/tháng
+            </p>
+          </div>
         </div>
+        <button id="btn-mobile-actions" type="button" class="lg:hidden btn-outline px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          Khác
+        </button>
+      </div>
 
-        <div class="tm-bottom-right" id="uiBrandBox">
-          <div class="tm-logo-text" id="domLogoText"><span id="domLogoTime">Time</span><span id="domLogoMark" style="color:#fff;">mark</span></div>
-          <div class="tm-authentic-sub" id="domAuthenticSub">100% Chân thực</div>
-        </div>
+      <!-- Navigation -->
+      <nav class="flex items-center gap-1 p-1 rounded-xl surface-subtle border border-soft overflow-x-auto no-scrollbar" aria-label="Điều hướng chính">
+        <button data-tab="week" class="nav-tab"></button>
+        <button data-tab="month" class="nav-tab"></button>
+        <button data-tab="venues" class="nav-tab"></button>
+        <button data-tab="pgs" class="nav-tab"></button>
+      </nav>
 
-        <div class="tm-side-verified" id="uiVerifiedSide">
-          <svg class="tm-shield-icon" id="domShieldIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M9 12l2 2 4-4"/>
-          </svg>
-          <span id="uiVerifyCode">YWTWBX1C4K34BE  Timemark Verified</span>
+      <!-- Desktop Right Actions -->
+      <div class="hidden lg:flex items-center gap-2 shrink-0">
+        <button id="btn-export-zalo" type="button" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5" title="Chép lịch tuần gọn gàng để gửi Zalo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Chép gửi Zalo
+        </button>
+        <div class="relative">
+          <button id="btn-more-menu" type="button" class="btn-outline px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+            Dữ liệu
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="more-menu-dropdown" class="hidden popover-panel rounded-xl py-1.5 w-60 absolute right-0 mt-1.5 z-50 text-xs">
+            <button id="menu-export-csv" class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Xuất file Excel (CSV)
+            </button>
+            <button id="menu-backup-json" class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+              Sao lưu dữ liệu (JSON)
+            </button>
+            <label class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5 cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Khôi phục từ JSON
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <div class="my-1 border-t border-soft"></div>
+            <button id="menu-load-demo" class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5 text-[var(--muted-foreground)]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              Nạp dữ liệu mẫu tham khảo
+            </button>
+            <button id="menu-clear-schedule" class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5 text-[var(--warning)]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+              Xóa sạch lịch đã sắp
+            </button>
+            <button id="menu-reset-all" class="w-full text-left px-3.5 py-2 surface-hover flex items-center gap-2.5 text-[var(--error)]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              Xóa toàn bộ (Quán + PG + Lịch)
+            </button>
+          </div>
         </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main id="app-main" class="space-y-4"></main>
+  </div>
+
+  <!-- PG Picker Popover (linked strictly to state.pgs + optional quick-add) -->
+  <div id="pg-popover" class="hidden popover-panel rounded-xl p-2.5 w-72 fixed z-50 text-xs">
+    <div class="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-soft">
+      <div class="min-w-0">
+        <div id="pop-venue-name" class="font-semibold text-[var(--foreground)] truncate text-sm"></div>
+        <div id="pop-day-label" class="text-[var(--muted-foreground)]"></div>
+      </div>
+      <button id="pop-close" type="button" class="p-1 rounded-md surface-hover text-[var(--muted-foreground)]" title="Đóng">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="pop-pg-list" class="max-h-56 overflow-y-auto space-y-1"></div>
+
+    <!-- Quick-add a PG right from popover so user never gets stuck -->
+    <div class="mt-2 pt-2 border-t border-soft space-y-2">
+      <form id="pop-quick-add-form" class="flex items-center gap-1.5">
+        <input id="pop-quick-add-input" type="text" placeholder="Thêm nhanh PG mới..." class="flex-1 h-7 px-2 rounded-md text-xs" />
+        <button type="submit" class="btn-primary h-7 px-2.5 rounded-md text-xs font-medium shrink-0">+ Thêm</button>
+      </form>
+      <div class="flex items-center justify-between gap-2">
+        <button id="pop-clear" type="button" class="text-[var(--error)] hover:underline font-medium">Xóa ô</button>
+        <button id="pop-done" type="button" class="btn-outline h-7 px-3 rounded-md text-xs font-medium">Xong</button>
       </div>
     </div>
   </div>
 
-  <!-- Thanh nút chụp -->
-  <div class="controls">
-    <label class="btn-icon" style="cursor:pointer;">
-      🖼️ Chọn ảnh
-      <input type="file" id="fileInput" accept="image/*" hidden>
-    </label>
-    <button class="shutter-btn" id="btnCapture" title="Chụp ảnh tỷ lệ 3:4"></button>
-    <button class="btn-icon" id="btnGetGps">📡 Lấy GPS</button>
-  </div>
-
-  <!-- Bảng tùy chỉnh Watermark -->
-  <div class="settings-drawer" id="settingsDrawer">
-    <div class="drawer-header">
-      <span class="drawer-title">CÀI ĐẶT THỜI GIAN & WATERMARK</span>
-      <button class="btn-icon" id="btnCloseSettings">✕ Đóng</button>
-    </div>
-
-    <div class="form-grid">
-      <div class="toggle-row">
-        <span class="toggle-label">🕒 Dùng giờ tự động (Thời gian thực)</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleAutoTime" checked>
-          <span class="slider"></span>
-        </label>
+  <!-- Modal -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div id="modal-box" class="surface-card rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-soft">
+        <h2 id="modal-title" class="text-base font-semibold text-[var(--foreground)]"></h2>
+        <button id="modal-close" type="button" class="p-1.5 rounded-lg surface-hover text-[var(--muted-foreground)]" title="Đóng">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-
-      <div class="row-2col" id="manualDateTimeBox" style="opacity: 0.45; pointer-events: none;">
-        <div class="field">
-          <label>Chọn Ngày</label>
-          <input type="date" id="inpDate">
-        </div>
-        <div class="field">
-          <label>Chọn Giờ : Phút</label>
-          <input type="time" id="inpTime">
-        </div>
-      </div>
-
-      <div class="toggle-row">
-        <span class="toggle-label">🏷️ Hiển thị "Timemark 100% Chân thực"</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleBrand" checked>
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="toggle-row">
-        <span class="toggle-label">🛡️ Hiển thị mã Timemark Verified cạnh phải</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleVerified" checked>
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="toggle-row">
-        <span class="toggle-label">🧭 Hiển thị dòng tọa độ GPS</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleCoord">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="field">
-        <label>Địa chỉ hiển thị (có thể xuống dòng)</label>
-        <textarea id="inpAddress" rows="2">Nhà Thuốc Nhật Huy 477B/3A Mã Lò,
-P.Bình Hưng Hòa, TP.Hồ Chí Minh</textarea>
-      </div>
-
-      <div class="field">
-        <label>Tọa độ GPS</label>
-        <input type="text" id="inpCoord" value="10.776889°N, 106.700806°E">
-      </div>
-
-      <div class="field">
-        <label>Ghi chú thêm (để trống nếu không dùng)</label>
-        <input type="text" id="inpNote" placeholder="Ví dụ: Nhân viên chăm sóc thị trường : Hùng">
-      </div>
-
-      <div class="field">
-        <label>Mã xác thực dọc cạnh phải (14 ký tự)</label>
-        <div class="input-with-btn">
-          <input type="text" id="inpVerifyCode" value="YWTWBX1C4K34BE" maxlength="20">
-          <button type="button" class="btn-random" id="btnRandomCode" title="Tạo mã ngẫu nhiên">🎲 Random</button>
-        </div>
-      </div>
+      <div id="modal-body" class="p-4 sm:p-5 overflow-y-auto space-y-4"></div>
+      <div id="modal-footer" class="px-4 sm:px-5 py-3 border-t border-soft flex items-center justify-end gap-2"></div>
     </div>
   </div>
 
-  <!-- Màn hình xem trước sau khi chụp -->
-  <div id="resultModal">
-    <img id="resultImg" alt="Ảnh đã đóng dấu">
-    <div class="modal-btns">
-      <button class="btn-icon" id="btnRetake" style="padding:10px 18px;font-size:14px;">↺ Chụp lại</button>
-      <a class="btn-primary" id="btnDownload" download="TimeMark_3x4.jpg" style="text-decoration:none;">⬇️ Lưu ảnh</a>
-    </div>
-  </div>
-
-  <canvas id="renderCanvas" hidden></canvas>
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[90vw]"></div>
 
   <script>
-    const state = {
-      facingMode: 'environment',
-      stream: null,
-      usingUploadedImage: false,
-      autoTime: true,
-      customDate: '',
-      customTime: '',
-      showBrand: true,
-      showVerified: true,
-      showCoord: false,
-      coord: '10.776889°N, 106.700806°E',
-      address: 'Nhà Thuốc Nhật Huy 477B/3A Mã Lò,\nP.Bình Hưng Hòa, TP.Hồ Chí Minh',
-      note: '',
-      verifyCode: 'YWTWBX1C4K34BE'
-    };
+    (function () {
+      'use strict';
 
-    const el = {
-      fontLoader: document.getElementById('fontLoader'),
-      viewport: document.getElementById('viewport'),
-      video: document.getElementById('video'),
-      uploadedPreview: document.getElementById('uploadedPreview'),
-      camStatus: document.getElementById('camStatus'),
-      camStatusText: document.getElementById('camStatusText'),
-      btnRetryCam: document.getElementById('btnRetryCam'),
-      uiTime: document.getElementById('uiTime'),
-      uiDate: document.getElementById('uiDate'),
-      uiDay: document.getElementById('uiDay'),
-      uiAddress: document.getElementById('uiAddress'),
-      uiCoordLine: document.getElementById('uiCoordLine'),
-      uiNoteLine: document.getElementById('uiNoteLine'),
-      uiBrandBox: document.getElementById('uiBrandBox'),
-      uiVerifiedSide: document.getElementById('uiVerifiedSide'),
-      uiVerifyCode: document.getElementById('uiVerifyCode'),
-      domDivider: document.getElementById('domDivider'),
-      domLogoTime: document.getElementById('domLogoTime'),
-      domLogoMark: document.getElementById('domLogoMark'),
-      domAuthenticSub: document.getElementById('domAuthenticSub'),
-      domShieldIcon: document.getElementById('domShieldIcon'),
-      toggleAutoTime: document.getElementById('toggleAutoTime'),
-      manualDateTimeBox: document.getElementById('manualDateTimeBox'),
-      inpDate: document.getElementById('inpDate'),
-      inpTime: document.getElementById('inpTime'),
-      toggleBrand: document.getElementById('toggleBrand'),
-      toggleVerified: document.getElementById('toggleVerified'),
-      toggleCoord: document.getElementById('toggleCoord'),
-      inpAddress: document.getElementById('inpAddress'),
-      inpCoord: document.getElementById('inpCoord'),
-      inpNote: document.getElementById('inpNote'),
-      inpVerifyCode: document.getElementById('inpVerifyCode'),
-      btnRandomCode: document.getElementById('btnRandomCode'),
-      drawer: document.getElementById('settingsDrawer'),
-      canvas: document.getElementById('renderCanvas'),
-      resultModal: document.getElementById('resultModal'),
-      resultImg: document.getElementById('resultImg'),
-      btnDownload: document.getElementById('btnDownload')
-    };
+      // Bumped to v2 so the app starts cleanly EMPTY (user-owned lists & blank schedule rows)
+      const STORAGE_KEY = 'pg_scheduler_vi_v2';
+      const DEFAULT_EMPTY_ROWS = 8;
+      const DAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      const DAY_FULL = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 
-    function generateRandomVerifyCode(length = 14) {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let result = '';
-      for (let i = 0; i < length; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      // ---------- Date Helpers (local timezone safe) ----------
+      function toDateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
-      return result;
-    }
-
-    async function ensureFontsLoaded() {
-      try {
-        await Promise.all([
-          document.fonts.load("500 52px 'Big Shoulders Text'"),
-          document.fonts.load("400 14px 'Roboto'"),
-          document.fonts.ready
-        ]);
-      } catch (e) {
-        console.warn('Font preload:', e);
-      } finally {
-        el.fontLoader.classList.add('hidden');
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
       }
-    }
-
-    function formatDateTimeDisplay(dateObj, customTimeStr) {
-      const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-      const dd = String(dateObj.getDate()).padStart(2, '0');
-      const mo = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const yyyy = dateObj.getFullYear();
-
-      let hh = String(dateObj.getHours()).padStart(2, '0');
-      let mm = String(dateObj.getMinutes()).padStart(2, '0');
-      if (customTimeStr && customTimeStr.includes(':')) {
-        [hh, mm] = customTimeStr.split(':');
+      function addDays(d, n) {
+        const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        r.setDate(r.getDate() + n);
+        return r;
       }
-
-      return {
-        time: `${hh}:${mm}`,
-        date: `${dd} Tháng ${mo},${yyyy}`,
-        day: days[dateObj.getDay()]
-      };
-    }
-
-    function updateClock() {
-      let targetDate = new Date();
-      let timeOverride = null;
-
-      if (!state.autoTime) {
-        if (state.customDate) {
-          const [y, m, d] = state.customDate.split('-').map(Number);
-          targetDate = new Date(y, m - 1, d);
+      function getMonday(d) {
+        const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const day = r.getDay();
+        r.setDate(r.getDate() + (day === 0 ? -6 : 1 - day));
+        return r;
+      }
+      function getWeekDays(monday) {
+        return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+      }
+      function fmtDM(d) {
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function fmtMonthYear(y, m) {
+        return `Tháng ${m + 1}/${y}`;
+      }
+      function getMonthWeeks(year, month) {
+        const first = new Date(year, month, 1);
+        const last = new Date(year, month + 1, 0);
+        let cur = getMonday(first);
+        const weeks = [];
+        let idx = 1;
+        while (cur <= last) {
+          const days = getWeekDays(cur);
+          const inMonthDays = days.filter(d => d.getMonth() === month && d.getFullYear() === year);
+          weeks.push({
+            index: idx++,
+            monday: new Date(cur),
+            days,
+            inMonthDays,
+            range: `${fmtDM(inMonthDays[0])}–${fmtDM(inMonthDays[inMonthDays.length - 1])}`
+          });
+          cur = addDays(cur, 7);
         }
-        if (state.customTime) {
-          timeOverride = state.customTime;
-        }
-      } else {
-        const yyyy = targetDate.getFullYear();
-        const mo = String(targetDate.getMonth() + 1).padStart(2, '0');
-        const dd = String(targetDate.getDate()).padStart(2, '0');
-        const hh = String(targetDate.getHours()).padStart(2, '0');
-        const mm = String(targetDate.getMinutes()).padStart(2, '0');
-        if (!el.inpDate.value) el.inpDate.value = `${yyyy}-${mo}-${dd}`;
-        if (!el.inpTime.value) el.inpTime.value = `${hh}:${mm}`;
+        return weeks;
+      }
+      function getMonthDates(year, month) {
+        const last = new Date(year, month + 1, 0).getDate();
+        return Array.from({ length: last }, (_, i) => new Date(year, month, i + 1));
       }
 
-      const formatted = formatDateTimeDisplay(targetDate, timeOverride);
-      el.uiTime.textContent = formatted.time;
-      el.uiDate.textContent = formatted.date;
-      el.uiDay.textContent = formatted.day;
-    }
-
-    function syncUI() {
-      el.uiAddress.innerHTML = state.address.replace(/\n/g, '<br>');
-      el.uiCoordLine.style.display = state.showCoord ? 'block' : 'none';
-      el.uiCoordLine.textContent = state.coord;
-      el.uiNoteLine.style.display = state.note.trim() ? 'block' : 'none';
-      el.uiNoteLine.textContent = state.note;
-      el.uiBrandBox.style.display = state.showBrand ? 'flex' : 'none';
-      el.uiVerifiedSide.style.display = state.showVerified ? 'flex' : 'none';
-      el.uiVerifyCode.textContent = `${state.verifyCode || 'YWTWBX1C4K34BE'}  Timemark Verified`;
-      updateClock();
-    }
-
-    async function startCamera() {
-      el.camStatus.classList.remove('show');
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        el.camStatusText.textContent = 'Trình duyệt không hỗ trợ Camera trực tiếp (cần mở qua HTTPS). Bạn có thể dùng nút "Chọn ảnh".';
-        el.camStatus.classList.add('show');
-        return;
+      // ---------- Helpers ----------
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       }
-
-      if (state.stream) {
-        state.stream.getTracks().forEach(t => t.stop());
-        state.stream = null;
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
-
-      const wantBack = state.facingMode === 'environment';
-      let stream = null;
-
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: wantBack ? { ideal: 'environment' } : { ideal: 'user' },
-            width: { ideal: 1600 },
-            height: { ideal: 1200 }
-          },
-          audio: false
+      function normalizeName(s) {
+        return String(s || '').trim().toLowerCase();
+      }
+      function isPlaceholderPG(norm) {
+        return !norm || norm === 'chờ gán pg' || norm === 'chờ pg';
+      }
+      function parsePGNames(raw) {
+        if (!raw) return [];
+        const seen = new Set();
+        const out = [];
+        String(raw).split(/[,;\/\+]+/).map(s => s.trim()).filter(Boolean).forEach(p => {
+          const k = p.toLowerCase();
+          if (!seen.has(k)) { seen.add(k); out.push(p); }
         });
-      } catch (e1) {
-        console.warn('Thử lần 1 thất bại, chuyển sang tìm deviceId:', e1);
+        return out;
+      }
+      function getSlotValue(venueId, dateKey) {
+        if (!venueId) return '';
+        return state.schedule[`${venueId}|${dateKey}`] || '';
+      }
+      function setSlotValue(venueId, dateKey, rawValue) {
+        if (!venueId) return;
+        const key = `${venueId}|${dateKey}`;
+        const cleaned = parsePGNames(rawValue).join(', ');
+        if (!cleaned) delete state.schedule[key];
+        else state.schedule[key] = cleaned;
+      }
+      function getActiveVenues() {
+        return state.venues.filter(v => v.active !== false);
+      }
+      function getActivePGs() {
+        return state.pgs.filter(p => p.active !== false);
       }
 
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoInputs = devices.filter(d => d.kind === 'videoinput');
+      // ---------- Empty Default State ----------
+      function createEmptyState() {
+        return {
+          venues: [],
+          pgs: [],
+          schedule: {},
+          weekRows: {} // { [mondayDateKey]: [venueId | '', ...] }
+        };
+      }
 
-        if (videoInputs.length > 0) {
-          const currentTrack = stream && stream.getVideoTracks()[0];
-          const currentLabel = (currentTrack && currentTrack.label || '').toLowerCase();
-          const isCurrentlyFront = currentLabel.includes('front') || currentLabel.includes('user') || currentLabel.includes('trước');
+      // Optional Demo Data (only loaded if user explicitly clicks "Nạp dữ liệu mẫu tham khảo")
+      function createDemoData() {
+        const now = new Date();
+        const todayMon = getMonday(now);
+        const monKey = toDateKey(todayMon);
+        const y = now.getFullYear(), m = now.getMonth();
+        const venues = [
+          { id: 'v1', name: 'Ốc Đêm Phố Cổ', area: 'Quận 1', targetMonth: 8, targetWeek: 2, active: true, note: '19h–23h' },
+          { id: 'v2', name: 'Bia Sệt Hùng Vương', area: 'Quận 3', targetMonth: 8, targetWeek: 2, active: true, note: '18h30–22h30' },
+          { id: 'v3', name: 'Lẩu Nướng 88', area: 'Bình Thạnh', targetMonth: 6, targetWeek: 2, active: true, note: '' },
+          { id: 'v4', name: 'Quán Nhậu Mộc', area: 'Phú Nhuận', targetMonth: 6, targetWeek: 2, active: true, note: '' },
+          { id: 'v5', name: 'Hải Sản Biển Đông', area: 'Quận 1', targetMonth: 10, targetWeek: 3, active: true, note: 'Cuối tuần 2 PG' },
+          { id: 'v6', name: 'Bia Craft 247', area: 'Quận 3', targetMonth: 4, targetWeek: 1, active: true, note: '' },
+          { id: 'v7', name: 'BBQ Sân Vườn', area: 'Tân Bình', targetMonth: 6, targetWeek: 2, active: true, note: '' },
+          { id: 'v8', name: 'Rooftop Horizon', area: 'Quận 1', targetMonth: 4, targetWeek: 1, active: true, note: 'Chạy xen kẽ' }
+        ];
+        const pgs = [
+          { id: 'p1', name: 'Linh', fullName: 'Nguyễn Khánh Linh', phone: '0901 234 567', note: 'Q1, Q3', active: true },
+          { id: 'p2', name: 'Thảo', fullName: 'Trần Phương Thảo', phone: '0902 345 678', note: 'Cuối tuần', active: true },
+          { id: 'p3', name: 'My', fullName: 'Lê Trà My', phone: '0903 456 789', note: '', active: true },
+          { id: 'p4', name: 'Trang', fullName: 'Phạm Thu Trang', phone: '0904 567 890', note: 'Bình Thạnh', active: true },
+          { id: 'p5', name: 'Nhi', fullName: 'Võ Yến Nhi', phone: '0905 678 901', note: '', active: true }
+        ];
+        const schedule = {};
+        const curWeekDates = getWeekDays(todayMon);
+        const curWeekSet = new Set(curWeekDates.map(toDateKey));
+        const weeks = getMonthWeeks(y, m);
+        const pattern = [
+          ['v1', 1, 'Linh'], ['v1', 4, 'Thảo'],
+          ['v2', 0, 'My'], ['v2', 3, 'Linh'],
+          ['v3', 2, 'Trang'], ['v3', 5, 'Trang'],
+          ['v4', 1, 'Nhi'], ['v5', 0, 'Thảo'], ['v5', 2, 'Linh'], ['v5', 5, 'My, Nhi'],
+          ['v6', 3, 'My'], ['v7', 4, 'Trang']
+        ];
+        weeks.forEach((w, wIdx) => {
+          if (w.monday > todayMon) return;
+          if (w.days.some(d => curWeekSet.has(toDateKey(d)))) return;
+          pattern.forEach(([vid, dow, pg], pIdx) => {
+            if (vid === 'v6' && wIdx === 1) return;
+            if (vid === 'v7' && wIdx === 2) return;
+            const d = w.days[dow];
+            if (d.getMonth() === m) {
+              schedule[`${vid}|${toDateKey(d)}`] = pg.includes(',') ? pg : pgs[(pIdx + wIdx) % pgs.length].name;
+            }
+          });
+        });
+        const cw = (vid, dow, pg) => { schedule[`${vid}|${toDateKey(curWeekDates[dow])}`] = pg; };
+        cw('v5', 0, 'Linh'); cw('v5', 2, 'Thảo'); cw('v5', 5, 'Linh, My');
+        cw('v1', 1, 'Linh'); cw('v1', 4, 'My');
+        cw('v2', 0, 'Thảo'); cw('v2', 3, 'Nhi');
+        cw('v3', 1, 'Trang'); cw('v3', 5, 'Trang');
+        cw('v4', 2, 'Nhi');
 
-          if (!stream || (wantBack && isCurrentlyFront && videoInputs.length > 1)) {
-            const targetDevice = wantBack
-              ? (videoInputs.find(d => /back|rear|environment|sau/i.test(d.label)) || videoInputs[videoInputs.length - 1])
-              : (videoInputs.find(d => /front|user|trước/i.test(d.label)) || videoInputs[0]);
+        return {
+          venues,
+          pgs,
+          schedule,
+          weekRows: {
+            [monKey]: ['v5', 'v1', 'v2', 'v3', 'v4', '', '', '']
+          }
+        };
+      }
 
-            if (targetDevice && targetDevice.deviceId) {
-              if (stream) stream.getTracks().forEach(t => t.stop());
-              stream = await navigator.mediaDevices.getUserMedia({
-                video: { deviceId: { exact: targetDevice.deviceId } },
-                audio: false
-              });
+      // ---------- State ----------
+      const now = new Date();
+      let state = createEmptyState();
+      let ui = {
+        tab: 'week', // 'week' | 'month' | 'venues' | 'pgs'
+        weekMonday: toDateKey(getMonday(now)),
+        monthYear: now.getFullYear(),
+        monthIdx: now.getMonth(),
+        monthViewMode: 'weeks', // 'weeks' | 'days'
+        weekViewMode: 'matrix', // 'matrix' | 'day'
+        mobileDayIdx: now.getDay() === 0 ? 6 : now.getDay() - 1,
+        monthFilter: 'all',
+        monthSearch: '',
+        highlightVenueId: null,
+        undoSnapshot: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.venues) && Array.isArray(parsed.pgs) && parsed.schedule) {
+              state = {
+                venues: parsed.venues,
+                pgs: parsed.pgs,
+                schedule: parsed.schedule,
+                weekRows: parsed.weekRows && typeof parsed.weekRows === 'object' ? parsed.weekRows : {}
+              };
+              return;
             }
           }
+        } catch (e) {
+          console.warn('Could not load state:', e);
         }
-      } catch (e2) {
-        console.warn('Enumerate devices fallback:', e2);
+        state = createEmptyState();
+        saveState();
+      }
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('Could not save state:', e);
+        }
+      }
+      function pushUndo(label) {
+        ui.undoSnapshot = { label, data: JSON.parse(JSON.stringify(state)) };
+      }
+      function performUndo() {
+        if (!ui.undoSnapshot) return;
+        const label = ui.undoSnapshot.label;
+        state = ui.undoSnapshot.data;
+        ui.undoSnapshot = null;
+        saveState();
+        render();
+        showToast(`Đã hoàn tác: ${label}`, 'info');
       }
 
-      if (!stream) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        } catch (e3) {
-          el.camStatusText.textContent = 'Không truy cập được Camera. Hãy cấp quyền Camera cho trình duyệt hoặc bấm "Chọn ảnh".';
-          el.camStatus.classList.add('show');
+      // Ensure week row list exists, keeps valid venue IDs, and includes any venue that already has data in that week
+      function ensureWeekRows(monKey) {
+        if (!state.weekRows) state.weekRows = {};
+        const validIds = new Set(state.venues.map(v => v.id));
+        let rows = Array.isArray(state.weekRows[monKey])
+          ? state.weekRows[monKey].map(id => (id && validIds.has(id) ? id : ''))
+          : [];
+
+        // Auto-include venues that have scheduled shifts in this week (e.g. copied/imported)
+        const weekKeys = getWeekDays(parseDateKey(monKey)).map(toDateKey);
+        const present = new Set(rows.filter(Boolean));
+        state.venues.forEach(v => {
+          if (present.has(v.id)) return;
+          const hasData = weekKeys.some(dk => !!getSlotValue(v.id, dk));
+          if (hasData) {
+            const emptyIdx = rows.indexOf('');
+            if (emptyIdx >= 0) rows[emptyIdx] = v.id;
+            else rows.push(v.id);
+            present.add(v.id);
+          }
+        });
+
+        // Default blank rows from top to bottom when week has fewer than DEFAULT_EMPTY_ROWS
+        if (rows.length === 0) {
+          rows = Array.from({ length: DEFAULT_EMPTY_ROWS }, () => '');
+        }
+        state.weekRows[monKey] = rows;
+        return rows;
+      }
+
+      // ---------- Analytics ----------
+      function getVenueWeekStats(venueId, weekDays) {
+        if (!venueId) return { daysCount: 0, pgShifts: 0 };
+        let daysCount = 0, pgShifts = 0;
+        weekDays.forEach(d => {
+          const names = parsePGNames(getSlotValue(venueId, toDateKey(d)));
+          if (names.length > 0) { daysCount++; pgShifts += names.length; }
+        });
+        return { daysCount, pgShifts };
+      }
+      function getVenueMonthStats(venueId, year, month) {
+        if (!venueId) return { daysCount: 0, pgShifts: 0, lastDate: null, daysSinceLast: null };
+        const dates = getMonthDates(year, month);
+        let daysCount = 0, pgShifts = 0, lastDate = null;
+        dates.forEach(d => {
+          const names = parsePGNames(getSlotValue(venueId, toDateKey(d)));
+          if (names.length > 0) { daysCount++; pgShifts += names.length; lastDate = d; }
+        });
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const daysSinceLast = lastDate ? Math.round((today - new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate())) / 86400000) : null;
+        return { daysCount, pgShifts, lastDate, daysSinceLast };
+      }
+      function getDayConflicts(dateKeys) {
+        const map = new Map();
+        const activeVenues = getActiveVenues();
+        dateKeys.forEach(dk => {
+          const pgMap = new Map();
+          activeVenues.forEach(v => {
+            parsePGNames(getSlotValue(v.id, dk)).forEach(n => {
+              const norm = normalizeName(n);
+              if (isPlaceholderPG(norm)) return;
+              if (!pgMap.has(norm)) pgMap.set(norm, []);
+              pgMap.get(norm).push(v);
+            });
+          });
+          map.set(dk, pgMap);
+        });
+        return map;
+      }
+      function getSlotConflicts(venueId, dateKey, conflictMap) {
+        if (!venueId) return [];
+        const names = parsePGNames(getSlotValue(venueId, dateKey));
+        if (!names.length) return [];
+        const pgMap = conflictMap.get(dateKey);
+        if (!pgMap) return [];
+        const out = [];
+        names.forEach(n => {
+          const list = pgMap.get(normalizeName(n)) || [];
+          if (list.length > 1) {
+            out.push({ pg: n, others: list.filter(v => v.id !== venueId).map(v => v.name) });
+          }
+        });
+        return out;
+      }
+      function getPGStats(weekDays, year, month) {
+        const map = new Map();
+        state.pgs.forEach(p => {
+          map.set(normalizeName(p.name), {
+            roster: p, name: p.name, weekDays: new Set(), monthShifts: 0, monthVenues: new Map()
+          });
+        });
+        const weekSet = new Set(weekDays.map(toDateKey));
+        const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+        const venueById = new Map(state.venues.map(v => [v.id, v]));
+
+        Object.entries(state.schedule).forEach(([slotKey, raw]) => {
+          const [vid, dk] = slotKey.split('|');
+          const v = venueById.get(vid);
+          if (!v || v.active === false) return;
+          parsePGNames(raw).forEach(n => {
+            const norm = normalizeName(n);
+            if (isPlaceholderPG(norm)) return;
+            if (!map.has(norm)) {
+              map.set(norm, { roster: null, name: n, weekDays: new Set(), monthShifts: 0, monthVenues: new Map() });
+            }
+            const entry = map.get(norm);
+            if (weekSet.has(dk)) entry.weekDays.add(dk);
+            if (dk.startsWith(monthPrefix)) {
+              entry.monthShifts++;
+              entry.monthVenues.set(v.name, (entry.monthVenues.get(v.name) || 0) + 1);
+            }
+          });
+        });
+        return Array.from(map.values());
+      }
+      function getMonthMissingCount() {
+        const active = getActiveVenues();
+        if (!active.length) return 0;
+        return active.filter(v => getVenueMonthStats(v.id, ui.monthYear, ui.monthIdx).daysCount === 0).length;
+      }
+
+      function weekFreqBadgeHTML(daysCount, pgShifts) {
+        const extra = pgShifts > daysCount ? ` · ${pgShifts}PG` : '';
+        const title = `${daysCount} buổi trong tuần (${pgShifts} lượt PG)`;
+        if (daysCount === 0) return `<span title="${title}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium tint-neutral tabular-nums whitespace-nowrap">0 lần</span>`;
+        if (daysCount === 1) return `<span title="${title}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium tint-primary tabular-nums whitespace-nowrap">1 lần${extra}</span>`;
+        if (daysCount === 2 || daysCount === 3) return `<span title="Tần suất lặp tốt: ${title}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tint-success tabular-nums whitespace-nowrap">${daysCount} lần${extra}</span>`;
+        return `<span title="Lặp dày: ${title}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tint-warning tabular-nums whitespace-nowrap">${daysCount} lần${extra}</span>`;
+      }
+
+      // Sync PG rename across existing schedules
+      function renamePGInSchedule(oldName, newName) {
+        const oldNorm = normalizeName(oldName);
+        if (!oldNorm || oldNorm === normalizeName(newName)) return;
+        Object.keys(state.schedule).forEach(k => {
+          const arr = parsePGNames(state.schedule[k]);
+          let changed = false;
+          const updated = arr.map(n => {
+            if (normalizeName(n) === oldNorm) { changed = true; return newName; }
+            return n;
+          });
+          if (changed) state.schedule[k] = updated.join(', ');
+        });
+      }
+      function removePGFromSchedule(pgName) {
+        const norm = normalizeName(pgName);
+        Object.keys(state.schedule).forEach(k => {
+          const arr = parsePGNames(state.schedule[k]);
+          const filtered = arr.filter(n => normalizeName(n) !== norm);
+          if (filtered.length !== arr.length) {
+            if (filtered.length) state.schedule[k] = filtered.join(', ');
+            else delete state.schedule[k];
+          }
+        });
+      }
+
+      // ---------- Toast & Modal ----------
+      function showToast(msg, type = 'success', actionBtn = null) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colorVar = type === 'error' ? 'error' : type === 'warning' ? 'warning' : type === 'info' ? 'primary' : 'success';
+        const tintCls = type === 'error' ? 'tint-error' : type === 'warning' ? 'tint-warning' : type === 'info' ? 'tint-primary' : 'tint-success';
+        el.className = 'toast-enter surface-card rounded-xl px-3.5 py-2.5 shadow-lg flex items-center gap-2.5 text-xs sm:text-sm';
+        el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background: var(--${colorVar})"></span><span class="text-[var(--foreground)]">${esc(msg)}</span>`;
+        if (actionBtn) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2 py-0.5 rounded-md font-semibold text-xs ${tintCls}`;
+          btn.textContent = actionBtn.label;
+          btn.onclick = () => { actionBtn.onClick(); el.remove(); };
+          el.appendChild(btn);
+        }
+        container.appendChild(el);
+        setTimeout(() => el.remove(), actionBtn ? 6000 : 3000);
+      }
+
+      function openModal({ title, bodyHTML, footerHTML, maxWidth = 'max-w-lg', onOpen }) {
+        const root = document.getElementById('modal-root');
+        const box = document.getElementById('modal-box');
+        box.className = `surface-card rounded-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden shadow-2xl`;
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = bodyHTML;
+        document.getElementById('modal-footer').innerHTML = footerHTML || '';
+        root.classList.remove('hidden');
+        if (onOpen) onOpen(root);
+      }
+      function closeModal() {
+        document.getElementById('modal-root').classList.add('hidden');
+      }
+
+      // ---------- PG Picker Popover ----------
+      let activePopover = null; // { venueId, dateKey, anchorEl }
+      function closePopover() {
+        document.getElementById('pg-popover').classList.add('hidden');
+        activePopover = null;
+      }
+      function openPopoverForCell(anchorEl, venueId, dateKey) {
+        const venue = state.venues.find(v => v.id === venueId);
+        if (!venue) return;
+        const d = parseDateKey(dateKey);
+        const dow = d.getDay() === 0 ? 6 : d.getDay() - 1;
+        activePopover = { venueId, dateKey, anchorEl };
+
+        const pop = document.getElementById('pg-popover');
+        document.getElementById('pop-venue-name').textContent = venue.name;
+        document.getElementById('pop-day-label').textContent = `${DAY_FULL[dow]} · ${fmtDM(d)}/${d.getFullYear()}`;
+        document.getElementById('pop-quick-add-input').value = '';
+
+        renderPopoverPGList();
+        pop.classList.remove('hidden');
+
+        const rect = anchorEl.getBoundingClientRect();
+        const popRect = pop.getBoundingClientRect();
+        let left = rect.left;
+        let top = rect.bottom + 5;
+        if (left + popRect.width > window.innerWidth - 10) left = Math.max(10, window.innerWidth - popRect.width - 10);
+        if (top + popRect.height > window.innerHeight - 10) top = Math.max(10, rect.top - popRect.height - 5);
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+      }
+      function renderPopoverPGList() {
+        if (!activePopover) return;
+        const { venueId, dateKey } = activePopover;
+        const currentSet = new Set(parsePGNames(getSlotValue(venueId, dateKey)).map(normalizeName));
+        const weekSet = new Set(getWeekDays(getMonday(parseDateKey(dateKey))).map(toDateKey));
+        const conflictMap = getDayConflicts([dateKey]);
+        const pgDayMap = conflictMap.get(dateKey) || new Map();
+
+        const listEl = document.getElementById('pop-pg-list');
+        const allPGs = getActivePGs();
+        if (!allPGs.length) {
+          listEl.innerHTML = `
+            <div class="py-3 px-2 text-center text-[var(--muted-foreground)] space-y-1.5">
+              <div>Danh sách PG đang trống.</div>
+              <div class="text-[11px]">Nhập tên bên dưới để thêm nhanh hoặc vào mục <b>Danh sách PG</b>.</div>
+            </div>
+          `;
           return;
         }
+        listEl.innerHTML = allPGs.map(p => {
+          const norm = normalizeName(p.name);
+          const isSelected = currentSet.has(norm);
+          const assignedOther = (pgDayMap.get(norm) || []).filter(v => v.id !== venueId);
+          let wkDays = 0;
+          Object.entries(state.schedule).forEach(([k, val]) => {
+            const [, dk] = k.split('|');
+            if (weekSet.has(dk) && parsePGNames(val).some(n => normalizeName(n) === norm)) wkDays++;
+          });
+          const statusHTML = assignedOther.length
+            ? `<span class="text-[11px] px-1.5 py-0.5 rounded tint-warning truncate max-w-[115px]" title="Đang chạy: ${esc(assignedOther.map(v => v.name).join(', '))}">Trùng: ${esc(assignedOther[0].name)}</span>`
+            : `<span class="text-[var(--muted-foreground)] tabular-nums shrink-0">${wkDays} buổi/t</span>`;
+          return `
+            <button type="button" data-pop-pg="${esc(p.name)}" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors ${isSelected ? 'tint-primary font-semibold' : 'surface-hover text-[var(--foreground)]'}">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="w-4 h-4 rounded flex items-center justify-center border shrink-0 ${isSelected ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)]'}">
+                  ${isSelected ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </span>
+                <span class="truncate">${esc(p.name)}</span>
+              </span>
+              ${statusHTML}
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-pop-pg]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pgName = btn.getAttribute('data-pop-pg');
+            const arr = parsePGNames(getSlotValue(venueId, dateKey));
+            const idx = arr.findIndex(n => normalizeName(n) === normalizeName(pgName));
+            if (idx >= 0) arr.splice(idx, 1);
+            else arr.push(pgName);
+            setSlotValue(venueId, dateKey, arr.join(', '));
+            saveState();
+            render();
+            // Keep popover open for convenient multi-PG selection
+            const newAnchor = document.querySelector(`[data-pg-cell="${venueId}|${dateKey}"]`);
+            if (newAnchor) openPopoverForCell(newAnchor, venueId, dateKey);
+          });
+        });
       }
 
-      state.stream = stream;
-      el.video.srcObject = stream;
-      el.video.style.display = 'block';
-      el.uploadedPreview.style.display = 'none';
-      state.usingUploadedImage = false;
-
-      try {
-        await el.video.play();
-      } catch (playErr) {
-        console.warn('Auto play video:', playErr);
-      }
-    }
-
-    function fetchGPS() {
-      if (!navigator.geolocation) return alert('Trình duyệt không hỗ trợ GPS.');
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = pos.coords.latitude.toFixed(6);
-          const lon = pos.coords.longitude.toFixed(6);
-          const latDir = lat >= 0 ? 'N' : 'S';
-          const lonDir = lon >= 0 ? 'E' : 'W';
-          state.coord = `${Math.abs(lat)}°${latDir}, ${Math.abs(lon)}°${lonDir}`;
-          el.inpCoord.value = state.coord;
-          state.showCoord = true;
-          el.toggleCoord.checked = true;
-          syncUI();
-        },
-        () => alert('Không thể lấy vị trí GPS.')
-      );
-    }
-
-    function drawExactLiveShield(ctx, cx, cy, size, color) {
-      ctx.save();
-      const s = size / 24;
-      ctx.translate(cx - size / 2, cy - size / 2);
-      ctx.scale(s, s);
-
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      const shieldPath = new Path2D('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z');
-      const checkPath = new Path2D('M9 12l2 2 4-4');
-      ctx.stroke(shieldPath);
-      ctx.stroke(checkPath);
-
-      ctx.restore();
-    }
-
-    function drawSourceCropped3x4(ctx, source, targetW, targetH) {
-      const srcW = state.usingUploadedImage ? source.naturalWidth : (source.videoWidth || 1200);
-      const srcH = state.usingUploadedImage ? source.naturalHeight : (source.videoHeight || 1600);
-      const targetRatio = 3 / 4;
-      const srcRatio = srcW / srcH;
-
-      let cropX = 0;
-      let cropY = 0;
-      let cropW = srcW;
-      let cropH = srcH;
-
-      if (srcRatio > targetRatio) {
-        cropW = srcH * targetRatio;
-        cropX = (srcW - cropW) / 2;
-      } else if (srcRatio < targetRatio) {
-        cropH = srcW / targetRatio;
-        cropY = (srcH - cropH) / 2;
+      // ---------- Navigation Tabs ----------
+      function renderNavTabs() {
+        const missing = getMonthMissingCount();
+        const tabs = [
+          { id: 'week', label: 'Sắp lịch tuần', icon: `<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>` },
+          { id: 'month', label: 'Theo dõi tháng', badge: missing > 0 ? { text: missing, cls: 'tint-error', title: `${missing} quán chưa chạy tháng này` } : null, icon: `<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>` },
+          { id: 'venues', label: 'Danh sách quán', count: state.venues.length, icon: `<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>` },
+          { id: 'pgs', label: 'Danh sách PG', count: state.pgs.length, icon: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>` }
+        ];
+        document.querySelectorAll('.nav-tab').forEach((btn, i) => {
+          const t = tabs[i];
+          btn.setAttribute('data-tab', t.id);
+          const active = ui.tab === t.id;
+          btn.className = `nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+            active
+              ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-transparent'
+          }`;
+          const rightTag = t.badge
+            ? `<span title="${t.badge.title}" class="text-xs px-1.5 py-0.5 rounded-full ${t.badge.cls} font-semibold tabular-nums leading-none">${t.badge.text}</span>`
+            : (typeof t.count === 'number' ? `<span class="text-xs px-1.5 py-0.5 rounded-full tint-neutral tabular-nums leading-none">${t.count}</span>` : '');
+          btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>${t.label}${rightTag}`;
+        });
       }
 
-      ctx.drawImage(source, cropX, cropY, cropW, cropH, 0, 0, targetW, targetH);
-    }
+      // ---------- VIEW 1: Weekly Scheduler (Clean Grid Columns + Linked Dropdowns) ----------
+      function renderWeekView() {
+        const main = document.getElementById('app-main');
+        const monKey = ui.weekMonday;
+        const monday = parseDateKey(monKey);
+        const weekDays = getWeekDays(monday);
+        const weekKeys = weekDays.map(toDateKey);
+        const todayKey = toDateKey(new Date());
+        const refMonth = weekDays[3].getMonth();
+        const refYear = weekDays[3].getFullYear();
+        const rows = ensureWeekRows(monKey);
+        const conflictMap = getDayConflicts(weekKeys);
+        const activeVenues = getActiveVenues();
+        const activePGs = getActivePGs();
+        const isCurrentWeek = weekKeys.includes(todayKey);
 
-    function drawDomLines(ctx, targetEl, vpRect, scale) {
-      if (!targetEl || targetEl.style.display === 'none') return;
-      const style = window.getComputedStyle(targetEl);
-      const fontSize = parseFloat(style.fontSize) * scale;
-      const fontWeight = style.fontWeight || '400';
-      const fontFamily = style.fontFamily || "'Roboto', sans-serif";
+        // Stats across all active venues in this week
+        let totalWeekShifts = 0;
+        let venuesScheduled = 0;
+        let repeatVenues = 0;
+        let totalConflictCells = 0;
+        activeVenues.forEach(v => {
+          const ws = getVenueWeekStats(v.id, weekDays);
+          totalWeekShifts += ws.daysCount;
+          if (ws.daysCount > 0) venuesScheduled++;
+          if (ws.daysCount >= 2) repeatVenues++;
+          weekKeys.forEach(dk => { if (getSlotConflicts(v.id, dk, conflictMap).length > 0) totalConflictCells++; });
+        });
+        const missingMonthCount = activeVenues.filter(v => getVenueMonthStats(v.id, refYear, refMonth).daysCount === 0).length;
 
-      ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
-      ctx.fillStyle = style.color || '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
+        // Subtle onboarding banner ONLY when venue list or PG list is empty
+        const setupBannerHTML = (!activeVenues.length || !activePGs.length) ? `
+          <div class="surface-card rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-[var(--foreground)] flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-semibold">Bắt đầu nhanh:</span>
+              <button type="button" data-go-tab="venues" class="px-2 py-0.5 rounded-md font-medium ${!activeVenues.length ? 'tint-primary' : 'tint-success'}">
+                1. Thêm quán (${activeVenues.length})
+              </button>
+              <span class="text-[var(--muted-foreground)]">→</span>
+              <button type="button" data-go-tab="pgs" class="px-2 py-0.5 rounded-md font-medium ${!activePGs.length ? 'tint-primary' : 'tint-success'}">
+                2. Thêm PG (${activePGs.length})
+              </button>
+              <span class="text-[var(--muted-foreground)]">→</span>
+              <span class="text-[var(--muted-foreground)]">3. Chọn quán &amp; PG vào từng dòng bên dưới</span>
+            </div>
+            <button type="button" id="btn-banner-demo" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] underline">Hoặc nạp mẫu tham khảo</button>
+          </div>
+        ` : '';
 
-      const range = document.createRange();
-      const walker = document.createTreeWalker(targetEl, NodeFilter.SHOW_TEXT, null);
-      let node;
-      while ((node = walker.nextNode())) {
-        const text = node.nodeValue;
-        if (!text || !text.trim()) continue;
-        range.selectNodeContents(node);
-        const rects = range.getClientRects();
-        if (rects.length === 1) {
-          const r = rects[0];
-          const x = (r.left - vpRect.left) * scale;
-          const y = (r.top - vpRect.top + r.height / 2) * scale;
-          ctx.fillText(text.trim(), x, y);
+        // KPI Row
+        const kpiHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div class="surface-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Buổi chạy tuần</div>
+                <div class="text-xl font-semibold tabular-nums mt-0.5">${totalWeekShifts}</div>
+              </div>
+              <span class="text-xs px-2 py-1 rounded-lg tint-primary font-medium tabular-nums">${fmtDM(weekDays[0])}–${fmtDM(weekDays[6])}</span>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Quán đã sắp</div>
+                <div class="text-xl font-semibold tabular-nums mt-0.5">${venuesScheduled}/${activeVenues.length}</div>
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)]">${Math.max(0, activeVenues.length - venuesScheduled)} chưa xếp</span>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Quán lặp 2–3+ lần</div>
+                <div class="text-xl font-semibold tabular-nums mt-0.5 text-[var(--success)]">${repeatVenues}</div>
+              </div>
+              <span class="text-xs px-2 py-1 rounded-lg tint-success font-medium">Tuần này</span>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Trùng ca / Chưa chạy T${refMonth + 1}</div>
+                <div class="text-xl font-semibold tabular-nums mt-0.5 flex items-center gap-2">
+                  <span class="${totalConflictCells ? 'text-[var(--warning)]' : ''}">${Math.ceil(totalConflictCells / 2)}</span>
+                  <span class="text-sm font-normal text-[var(--muted-foreground)]">/</span>
+                  <span class="${missingMonthCount ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${missingMonthCount}</span>
+                </div>
+              </div>
+              ${missingMonthCount > 0
+                ? `<button type="button" data-go-tab="month" class="text-xs px-2 py-1 rounded-lg tint-error font-medium hover:opacity-90">Xem tháng</button>`
+                : `<span class="text-xs px-2 py-1 rounded-lg tint-neutral font-medium">${activeVenues.length ? 'Đủ quán' : 'Trống'}</span>`
+              }
+            </div>
+          </div>
+        `;
+
+        // Toolbar
+        const toolbarHTML = `
+          <div class="surface-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btn-prev-week" type="button" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Tuần trước">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <div class="px-3 h-8 rounded-lg surface-subtle border border-soft flex items-center gap-2 text-xs sm:text-sm font-semibold tabular-nums">
+                <span>${fmtDM(weekDays[0])} – ${fmtDM(weekDays[6])}/${weekDays[6].getFullYear()}</span>
+                <span class="text-xs font-normal text-[var(--muted-foreground)] hidden sm:inline">(${fmtMonthYear(refYear, refMonth)})</span>
+              </div>
+              <button id="btn-next-week" type="button" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center" title="Tuần sau">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              ${!isCurrentWeek
+                ? `<button id="btn-today-week" type="button" class="btn-outline h-8 px-2.5 rounded-lg text-xs font-medium">Hôm nay</button>`
+                : `<span class="text-xs px-2 py-1 rounded-md tint-primary font-medium hidden sm:inline">Tuần này</span>`}
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${ui.undoSnapshot ? `<button id="btn-undo" type="button" class="btn-outline h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 text-[var(--primary)]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                Hoàn tác
+              </button>` : ''}
+              <button id="btn-smart-suggest" type="button" class="btn-outline h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5" ${!activeVenues.length ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Gợi ý xen kẽ
+              </button>
+              <button id="btn-copy-prev" type="button" class="btn-outline h-8 px-2.5 rounded-lg text-xs font-medium hidden sm:flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Chép tuần trước
+              </button>
+              <button id="btn-add-row-top" type="button" class="btn-primary h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Thêm dòng
+              </button>
+              <div class="flex items-center rounded-lg surface-subtle p-0.5 border border-soft">
+                <button type="button" data-week-mode="matrix" class="px-2 py-1 rounded-md text-xs font-medium ${ui.weekViewMode === 'matrix' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Bảng</button>
+                <button type="button" data-week-mode="day" class="px-2 py-1 rounded-md text-xs font-medium ${ui.weekViewMode === 'day' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Ngày</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Track venues already picked in this week's rows to hint in dropdown
+        const pickedCounts = {};
+        rows.forEach(vid => { if (vid) pickedCounts[vid] = (pickedCounts[vid] || 0) + 1; });
+
+        const renderVenueSelectOptions = (selectedId) => {
+          if (!state.venues.length) {
+            return `<option value="">-- Chưa có quán (thêm ở Danh sách quán) --</option>`;
+          }
+          const opts = [`<option value="">-- Chọn quán --</option>`];
+          state.venues.filter(v => v.active !== false || v.id === selectedId).forEach(v => {
+            const alreadyUsed = v.id !== selectedId && pickedCounts[v.id] > 0;
+            const label = `${v.name}${v.area ? ` (${v.area})` : ''}${alreadyUsed ? ' · đã chọn' : ''}`;
+            opts.push(`<option value="${v.id}" ${v.id === selectedId ? 'selected' : ''}>${esc(label)}</option>`);
+          });
+          return opts.join('');
+        };
+
+        const renderPGButtonHTML = (venueId, dk, rowIdx) => {
+          if (!venueId) {
+            return `<button type="button" disabled class="pg-select-btn" title="Hãy chọn quán ở cột bên trái trước">
+              <span class="text-xs text-[var(--muted-foreground)]">—</span>
+            </button>`;
+          }
+          const raw = getSlotValue(venueId, dk);
+          const names = parsePGNames(raw);
+          const conflicts = getSlotConflicts(venueId, dk, conflictMap);
+          const hasConf = conflicts.length > 0;
+          const confMsg = hasConf ? `Trùng ca: ${conflicts.map(c => `${c.pg} (${c.others.join(', ')})`).join(' · ')}` : 'Bấm để chọn PG từ danh sách';
+          const content = names.length
+            ? names.map(n => `<span class="inline-block leading-tight">${esc(n)}</span>`).join('<span class="text-[var(--muted-foreground)]">,</span>')
+            : `<span class="text-xs text-[var(--muted-foreground)] font-normal">Chọn PG</span>`;
+          return `
+            <button
+              type="button"
+              data-pg-cell="${venueId}|${dk}"
+              data-row-idx="${rowIdx}"
+              title="${esc(confMsg)}"
+              class="pg-select-btn ${names.length ? 'is-filled' : ''} ${hasConf ? 'is-conflict' : ''}"
+            >
+              ${hasConf ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--warning)"></span>` : ''}
+              <span class="truncate max-w-[115px] flex flex-wrap gap-x-0.5 leading-snug">${content}</span>
+              <svg class="pg-select-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          `;
+        };
+
+        let bodyHTML = '';
+        if (ui.weekViewMode === 'matrix') {
+          const dayHeaders = weekDays.map((d, i) => {
+            const dk = weekKeys[i];
+            const isToday = dk === todayKey;
+            const isWeekend = i >= 5;
+            return `
+              <th class="grid-head-cell px-2.5 py-2.5 text-left min-w-[126px] ${isToday ? 'col-today' : isWeekend ? 'col-weekend' : ''}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold ${isToday ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'}">${DAY_NAMES[i]}</span>
+                  ${isToday ? `<span class="text-[11px] px-1.5 py-0.5 rounded tint-primary font-semibold leading-none">Nay</span>` : ''}
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] tabular-nums font-normal mt-0.5">${fmtDM(d)}</div>
+              </th>
+            `;
+          }).join('');
+
+          const rowsHTML = rows.map((vid, rIdx) => {
+            const venue = vid ? state.venues.find(v => v.id === vid) : null;
+            const ws = venue ? getVenueWeekStats(venue.id, weekDays) : { daysCount: 0, pgShifts: 0 };
+            const ms = venue ? getVenueMonthStats(venue.id, refYear, refMonth) : { daysCount: 0 };
+            const tgt = venue ? (venue.targetMonth || 4) : 0;
+            const pct = tgt ? Math.min(100, Math.round((ms.daysCount / tgt) * 100)) : 0;
+            const barColor = ms.daysCount === 0 ? 'var(--error)' : ms.daysCount < tgt ? 'var(--primary)' : 'var(--success)';
+            const isHighlight = venue && ui.highlightVenueId === venue.id;
+
+            const dayCells = weekDays.map((d, cIdx) => {
+              const dk = weekKeys[cIdx];
+              const isToday = dk === todayKey;
+              const isWeekend = cIdx >= 5;
+              return `
+                <td class="grid-cell px-1.5 py-1.5 align-middle ${isToday ? 'col-today' : isWeekend ? 'col-weekend' : ''}">
+                  ${renderPGButtonHTML(vid, dk, rIdx)}
+                </td>
+              `;
+            }).join('');
+
+            return `
+              <tr class="row-hover ${rIdx % 2 === 1 ? 'row-zebra' : ''} ${isHighlight ? 'row-highlight' : ''}">
+                <td class="grid-cell text-center text-xs text-[var(--muted-foreground)] tabular-nums w-10 px-1.5">${rIdx + 1}</td>
+                <td class="sticky-col-left sticky-shadow grid-cell px-2 py-1.5 min-w-[190px] max-w-[240px]">
+                  <select data-row-venue="${rIdx}" class="venue-select ${vid ? '' : 'venue-select-empty'}" aria-label="Chọn quán dòng ${rIdx + 1}">
+                    ${renderVenueSelectOptions(vid)}
+                  </select>
+                </td>
+                ${dayCells}
+                <td class="grid-cell px-2.5 py-1.5 text-center align-middle whitespace-nowrap">
+                  ${venue ? weekFreqBadgeHTML(ws.daysCount, ws.pgShifts) : `<span class="text-xs text-[var(--muted-foreground)]">—</span>`}
+                </td>
+                <td class="grid-cell px-2.5 py-1.5 align-middle whitespace-nowrap min-w-[92px]">
+                  ${venue ? `
+                    <div class="flex flex-col gap-1" title="Đã chạy ${ms.daysCount}/${tgt} buổi trong tháng ${refMonth + 1}">
+                      <div class="flex items-center justify-between text-xs tabular-nums leading-none">
+                        <span class="${ms.daysCount === 0 ? 'text-[var(--error)] font-semibold' : 'font-medium'}">${ms.daysCount}/${tgt}</span>
+                        <span class="text-[var(--muted-foreground)]">${pct}%</span>
+                      </div>
+                      <div class="w-full h-1.5 rounded-full overflow-hidden surface-subtle">
+                        <div class="h-full rounded-full" style="width:${pct}%; background:${barColor}"></div>
+                      </div>
+                    </div>
+                  ` : `<span class="text-xs text-[var(--muted-foreground)] block text-center">—</span>`}
+                </td>
+                <td class="grid-cell px-1.5 py-1.5 text-center align-middle w-10">
+                  <button type="button" data-remove-row="${rIdx}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[color-mix(in_srgb,var(--error)_10%,transparent)] transition-colors" title="Xóa dòng này">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          const totalsCells = weekKeys.map((dk, i) => {
+            const cnt = activeVenues.filter(v => getSlotValue(v.id, dk)).length;
+            const isToday = dk === todayKey, isWeekend = i >= 5;
+            return `<td class="grid-cell px-2.5 py-2 text-xs font-medium text-[var(--muted-foreground)] tabular-nums ${isToday ? 'col-today' : isWeekend ? 'col-weekend' : ''}">${cnt ? `${cnt} quán` : '—'}</td>`;
+          }).join('');
+
+          bodyHTML = `
+            <div class="surface-card rounded-xl overflow-hidden">
+              <div class="overflow-x-auto max-h-[68vh]">
+                <table class="w-full border-collapse text-sm">
+                  <thead class="sticky-header-row surface-thead">
+                    <tr>
+                      <th class="grid-head-cell px-1.5 py-2.5 text-center text-xs font-semibold text-[var(--muted-foreground)] w-10">#</th>
+                      <th class="sticky-col-left sticky-shadow grid-head-cell px-3 py-2.5 text-left text-xs font-semibold text-[var(--foreground)] min-w-[190px]">
+                        Quán <span class="font-normal text-[var(--muted-foreground)]">(chọn từ DS)</span>
+                      </th>
+                      ${dayHeaders}
+                      <th class="grid-head-cell px-2.5 py-2.5 text-center text-xs font-semibold text-[var(--foreground)] whitespace-nowrap">Tuần này</th>
+                      <th class="grid-head-cell px-2.5 py-2.5 text-left text-xs font-semibold text-[var(--foreground)] whitespace-nowrap">Tháng ${refMonth + 1}</th>
+                      <th class="grid-head-cell px-1.5 py-2.5 text-center text-xs font-semibold text-[var(--muted-foreground)] w-10" title="Xóa dòng">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHTML}</tbody>
+                  <tfoot>
+                    <tr class="surface-subtle">
+                      <td class="grid-cell px-2 py-2"></td>
+                      <td class="sticky-col-left sticky-shadow grid-cell px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)]">Tổng theo ngày</td>
+                      ${totalsCells}
+                      <td class="grid-cell px-2.5 py-2 text-xs font-semibold text-center tabular-nums">${totalWeekShifts} buổi</td>
+                      <td class="grid-cell px-2.5 py-2 text-xs text-[var(--muted-foreground)]">Đã/Mục tiêu</td>
+                      <td class="grid-cell"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <div class="flex items-center gap-2">
+                  <button id="btn-add-row-bottom" type="button" class="btn-outline h-7 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Thêm 1 dòng trống
+                  </button>
+                  <button id="btn-add-5rows" type="button" class="btn-outline h-7 px-2.5 rounded-lg text-xs font-medium">+5 dòng</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--success)"></span> Lặp 2–3 lần</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--warning)"></span> Trùng ca PG</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--error)"></span> Chưa chạy tháng</span>
+                </div>
+              </div>
+            </div>
+          `;
         } else {
-          let lineText = '';
-          let prevTop = null;
-          let lineRect = null;
-          for (let i = 0; i < text.length; i++) {
-            range.setStart(node, i);
-            range.setEnd(node, i + 1);
-            const cr = range.getBoundingClientRect();
-            if (cr.width === 0 && cr.height === 0) continue;
-            if (prevTop === null || Math.abs(cr.top - prevTop) <= 3) {
-              if (prevTop === null) {
-                prevTop = cr.top;
-                lineRect = { left: cr.left, top: cr.top, height: cr.height };
-              }
-              lineText += text[i];
-            } else {
-              if (lineText.trim()) {
-                ctx.fillText(
-                  lineText.trim(),
-                  (lineRect.left - vpRect.left) * scale,
-                  (lineRect.top - vpRect.top + lineRect.height / 2) * scale
-                );
-              }
-              lineText = text[i];
-              prevTop = cr.top;
-              lineRect = { left: cr.left, top: cr.top, height: cr.height };
-            }
-          }
-          if (lineText.trim() && lineRect) {
-            ctx.fillText(
-              lineText.trim(),
-              (lineRect.left - vpRect.left) * scale,
-              (lineRect.top - vpRect.top + lineRect.height / 2) * scale
-            );
-          }
+          // Day View (mobile friendly, same linked select → PG flow)
+          const selIdx = ui.mobileDayIdx;
+          const selDate = weekDays[selIdx];
+          const selKey = weekKeys[selIdx];
+          const dayTabs = weekDays.map((d, i) => {
+            const dk = weekKeys[i];
+            const cnt = activeVenues.filter(v => getSlotValue(v.id, dk)).length;
+            return `
+              <button type="button" data-select-day="${i}" class="px-3 py-2 rounded-xl text-center min-w-[60px] shrink-0 border transition-colors ${
+                i === selIdx ? 'tint-primary-border font-semibold' : 'surface-card text-[var(--muted-foreground)]'
+              }">
+                <div class="text-xs">${DAY_NAMES[i]}</div>
+                <div class="text-sm tabular-nums mt-0.5">${fmtDM(d)}</div>
+                <div class="text-[11px] tabular-nums opacity-80">${cnt} quán</div>
+              </button>
+            `;
+          }).join('');
+
+          const cards = rows.map((vid, rIdx) => {
+            const venue = vid ? state.venues.find(v => v.id === vid) : null;
+            const ws = venue ? getVenueWeekStats(venue.id, weekDays) : { daysCount: 0, pgShifts: 0 };
+            const conflicts = venue ? getSlotConflicts(venue.id, selKey, conflictMap) : [];
+            return `
+              <div class="surface-card rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-[var(--muted-foreground)] tabular-nums">Dòng ${rIdx + 1}</span>
+                  <div class="flex items-center gap-2">
+                    ${venue ? weekFreqBadgeHTML(ws.daysCount, ws.pgShifts) : ''}
+                    <button type="button" data-remove-row="${rIdx}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)]">Xóa</button>
+                  </div>
+                </div>
+                <select data-row-venue="${rIdx}" class="venue-select ${vid ? '' : 'venue-select-empty'}">${renderVenueSelectOptions(vid)}</select>
+                ${renderPGButtonHTML(vid, selKey, rIdx)}
+                ${conflicts.length ? `<div class="text-xs text-[var(--warning)]">Trùng ca: ${esc(conflicts.map(c => `${c.pg} (${c.others.join(', ')})`).join(' · '))}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          bodyHTML = `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">${dayTabs}</div>
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] px-1">
+                <span>Đang sắp: <b class="text-[var(--foreground)]">${DAY_FULL[selIdx]}, ${fmtDM(selDate)}/${selDate.getFullYear()}</b></span>
+                <button type="button" id="btn-copy-day-zalo" class="text-[var(--primary)] font-medium hover:underline">Chép lịch ngày này</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards}</div>
+              <button id="btn-add-row-bottom" type="button" class="btn-outline w-full h-9 rounded-xl text-xs font-medium">+ Thêm dòng trống</button>
+            </div>
+          `;
         }
-      }
-    }
 
-    async function captureToPreview() {
-      await document.fonts.ready;
-
-      const w = 1200;
-      const h = 1600;
-      el.canvas.width = w;
-      el.canvas.height = h;
-      const ctx = el.canvas.getContext('2d');
-
-      const source = state.usingUploadedImage ? el.uploadedPreview : el.video;
-      drawSourceCropped3x4(ctx, source, w, h);
-
-      const vpRect = el.viewport.getBoundingClientRect();
-      const scale = w / vpRect.width;
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-      ctx.shadowBlur = 2 * scale;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 1 * scale;
-
-      // 1. Cụm Giờ
-      drawDomLines(ctx, el.uiTime, vpRect, scale);
-
-      // 2. Thanh dọc vàng (nhỉnh cao thêm 1 xíu)
-      const divRect = el.domDivider.getBoundingClientRect();
-      ctx.fillStyle = '#f5b82e';
-      ctx.fillRect(
-        (divRect.left - vpRect.left) * scale,
-        (divRect.top - vpRect.top) * scale - 2.5 * scale,
-        divRect.width * scale,
-        divRect.height * scale
-      );
-
-      // 3. Cụm Ngày & Thứ
-      drawDomLines(ctx, el.uiDate, vpRect, scale);
-      drawDomLines(ctx, el.uiDay, vpRect, scale);
-
-      // 4. Địa chỉ, Tọa độ, Ghi chú
-      drawDomLines(ctx, el.uiAddress, vpRect, scale);
-      drawDomLines(ctx, el.uiCoordLine, vpRect, scale);
-      drawDomLines(ctx, el.uiNoteLine, vpRect, scale);
-
-      // 5. Cụm Timemark + 100% Chân thực
-      if (state.showBrand) {
-        drawDomLines(ctx, el.domLogoTime, vpRect, scale);
-        drawDomLines(ctx, el.domLogoMark, vpRect, scale);
-        drawDomLines(ctx, el.domAuthenticSub, vpRect, scale);
+        main.innerHTML = setupBannerHTML + kpiHTML + toolbarHTML + bodyHTML;
+        if (ui.highlightVenueId) {
+          setTimeout(() => { ui.highlightVenueId = null; }, 1600);
+        }
+        bindWeekEvents();
       }
 
-      // 6. Dòng mã xác thực dọc cạnh phải + Dời khiên lên trên 1 xíu cho gần barcode
-      if (state.showVerified) {
-        const shieldRect = el.domShieldIcon.getBoundingClientRect();
-        const textRect = el.uiVerifyCode.getBoundingClientRect();
+      function bindWeekEvents() {
+        const monKey = ui.weekMonday;
+        document.getElementById('btn-prev-week')?.addEventListener('click', () => {
+          ui.weekMonday = toDateKey(addDays(parseDateKey(ui.weekMonday), -7));
+          renderWeekView();
+        });
+        document.getElementById('btn-next-week')?.addEventListener('click', () => {
+          ui.weekMonday = toDateKey(addDays(parseDateKey(ui.weekMonday), 7));
+          renderWeekView();
+        });
+        document.getElementById('btn-today-week')?.addEventListener('click', () => {
+          ui.weekMonday = toDateKey(getMonday(new Date()));
+          renderWeekView();
+        });
+        document.getElementById('btn-undo')?.addEventListener('click', performUndo);
+        document.getElementById('btn-smart-suggest')?.addEventListener('click', openSmartSuggestModal);
+        document.getElementById('btn-copy-prev')?.addEventListener('click', openCopyPrevWeekModal);
+        document.getElementById('btn-banner-demo')?.addEventListener('click', () => {
+          state = createDemoData(); saveState(); ui.weekMonday = toDateKey(getMonday(new Date())); render();
+          showToast('Đã nạp dữ liệu mẫu tham khảo');
+        });
+        document.querySelectorAll('[data-go-tab]').forEach(btn => {
+          btn.addEventListener('click', () => { ui.tab = btn.getAttribute('data-go-tab'); render(); });
+        });
+        document.querySelectorAll('[data-week-mode]').forEach(btn => {
+          btn.addEventListener('click', () => { ui.weekViewMode = btn.getAttribute('data-week-mode'); renderWeekView(); });
+        });
+        document.querySelectorAll('[data-select-day]').forEach(btn => {
+          btn.addEventListener('click', () => { ui.mobileDayIdx = Number(btn.getAttribute('data-select-day')); renderWeekView(); });
+        });
+        document.getElementById('btn-copy-day-zalo')?.addEventListener('click', () => {
+          copyDayScheduleZalo(getWeekDays(parseDateKey(ui.weekMonday))[ui.mobileDayIdx]);
+        });
 
-        const shieldCx = (shieldRect.left - vpRect.left + shieldRect.width / 2) * scale;
-        const shieldCy = (shieldRect.top - vpRect.top + shieldRect.height / 2) * scale - 1.5 * scale;
-        const shieldSize = Math.max(shieldRect.width, shieldRect.height) * scale;
+        const addRows = (count) => {
+          const rows = ensureWeekRows(monKey);
+          for (let i = 0; i < count; i++) rows.push('');
+          saveState();
+          renderWeekView();
+        };
+        document.getElementById('btn-add-row-top')?.addEventListener('click', () => addRows(1));
+        document.getElementById('btn-add-row-bottom')?.addEventListener('click', () => addRows(1));
+        document.getElementById('btn-add-5rows')?.addEventListener('click', () => addRows(5));
 
-        ctx.save();
-        ctx.translate(shieldCx, shieldCy);
-        ctx.rotate(-Math.PI / 2);
-        drawExactLiveShield(ctx, 0, 0, shieldSize, 'rgba(255, 255, 255, 0.92)');
-        ctx.restore();
+        // Selecting a venue from the dropdown on row rIdx
+        document.querySelectorAll('[data-row-venue]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const rIdx = Number(sel.getAttribute('data-row-venue'));
+            const newVid = sel.value;
+            const rows = ensureWeekRows(monKey);
+            rows[rIdx] = newVid;
+            // Auto-keep one spare blank row when last row gets selected
+            if (newVid && rIdx === rows.length - 1) rows.push('');
+            saveState();
+            renderWeekView();
+          });
+        });
 
-        const vStyle = window.getComputedStyle(el.uiVerifyCode);
-        const vFontSize = parseFloat(vStyle.fontSize) * scale;
-        const textCx = (textRect.left - vpRect.left + textRect.width / 2) * scale;
-        const textCy = (textRect.top - vpRect.top + textRect.height / 2) * scale;
+        // Removing a row from this week's grid
+        document.querySelectorAll('[data-remove-row]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rIdx = Number(btn.getAttribute('data-remove-row'));
+            const rows = ensureWeekRows(monKey);
+            const vid = rows[rIdx];
+            const weekKeys = getWeekDays(parseDateKey(monKey)).map(toDateKey);
+            const stillUsedElsewhere = vid && rows.filter((x, i) => i !== rIdx && x === vid).length > 0;
+            if (vid) {
+              const hasShifts = !stillUsedElsewhere && weekKeys.some(dk => !!getSlotValue(vid, dk));
+              pushUndo('xóa dòng lịch');
+              if (hasShifts) {
+                weekKeys.forEach(dk => delete state.schedule[`${vid}|${dk}`]);
+              }
+            }
+            rows.splice(rIdx, 1);
+            if (rows.length === 0) rows.push('');
+            saveState();
+            render();
+            if (vid) showToast('Đã bỏ dòng khỏi tuần này', 'info', { label: 'Hoàn tác', onClick: performUndo });
+          });
+        });
 
-        ctx.save();
-        ctx.translate(textCx, textCy);
-        ctx.rotate(-Math.PI / 2);
-        ctx.font = `${vStyle.fontWeight} ${vFontSize}px ${vStyle.fontFamily}`;
-        ctx.fillStyle = vStyle.color || 'rgba(255, 255, 255, 0.9)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(el.uiVerifyCode.textContent, 0, 0);
-        ctx.restore();
+        // Opening PG selector popover on any cell
+        document.querySelectorAll('[data-pg-cell]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const [vid, dk] = btn.getAttribute('data-pg-cell').split('|');
+            if (activePopover && activePopover.venueId === vid && activePopover.dateKey === dk) closePopover();
+            else openPopoverForCell(btn, vid, dk);
+          });
+        });
       }
 
-      ctx.restore();
+      // ---------- VIEW 2: Monthly Frequency & Interleaving Coverage ----------
+      function renderMonthView() {
+        const main = document.getElementById('app-main');
+        const y = ui.monthYear, m = ui.monthIdx;
+        const weeks = getMonthWeeks(y, m);
+        const dates = getMonthDates(y, m);
+        const activeVenues = getActiveVenues();
 
-      const now = new Date();
-      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
-      const dataUrl = el.canvas.toDataURL('image/jpeg', 0.95);
+        if (!activeVenues.length) {
+          main.innerHTML = `
+            <div class="surface-card rounded-2xl p-8 sm:p-12 text-center space-y-3">
+              <div class="text-base font-semibold">Chưa có quán nào để theo dõi tháng</div>
+              <p class="text-sm text-[var(--muted-foreground)] max-w-md mx-auto">Hãy thêm quán vào mục <b>Danh sách quán</b> trước. Tần suất chạy PG trong tháng và biểu đồ xen kẽ sẽ tự động hiển thị tại đây.</p>
+              <div class="flex items-center justify-center gap-2 pt-2">
+                <button type="button" id="btn-empty-go-venues" class="btn-primary h-9 px-4 rounded-lg text-xs sm:text-sm font-medium">+ Thêm quán ngay</button>
+                <button type="button" id="btn-empty-demo" class="btn-outline h-9 px-4 rounded-lg text-xs sm:text-sm font-medium">Nạp dữ liệu mẫu</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-empty-go-venues')?.addEventListener('click', () => { ui.tab = 'venues'; render(); });
+          document.getElementById('btn-empty-demo')?.addEventListener('click', () => { state = createDemoData(); saveState(); render(); showToast('Đã nạp dữ liệu mẫu'); });
+          return;
+        }
 
-      el.resultImg.src = dataUrl;
-      el.btnDownload.href = dataUrl;
-      el.btnDownload.download = `TimeMark_${stamp}.jpg`;
-      el.resultModal.classList.add('show');
-    }
+        const venueStats = activeVenues.map(v => {
+          const ms = getVenueMonthStats(v.id, y, m);
+          const tgt = v.targetMonth || 4;
+          const remaining = Math.max(0, tgt - ms.daysCount);
+          const weekCounts = weeks.map(w => w.inMonthDays.filter(d => getSlotValue(v.id, toDateKey(d))).length);
+          const status = ms.daysCount === 0 ? 'missing' : ms.daysCount < tgt ? 'under' : 'done';
+          return { v, ms, tgt, remaining, weekCounts, status };
+        });
 
-    document.getElementById('btnSettings').onclick = () => el.drawer.classList.add('open');
-    document.getElementById('btnCloseSettings').onclick = () => el.drawer.classList.remove('open');
+        const covered = venueStats.filter(x => x.ms.daysCount > 0).length;
+        const missing = venueStats.filter(x => x.ms.daysCount === 0).length;
+        const totalMonthShifts = venueStats.reduce((s, x) => s + x.ms.daysCount, 0);
+        const coveragePct = Math.round((covered / venueStats.length) * 100);
 
-    el.toggleAutoTime.onchange = e => {
-      state.autoTime = e.target.checked;
-      el.manualDateTimeBox.style.opacity = state.autoTime ? '0.45' : '1';
-      el.manualDateTimeBox.style.pointerEvents = state.autoTime ? 'none' : 'auto';
-      if (!state.autoTime) {
-        state.customDate = el.inpDate.value;
-        state.customTime = el.inpTime.value;
+        let filtered = venueStats.filter(x => {
+          if (ui.monthFilter !== 'all' && x.status !== ui.monthFilter) return false;
+          if (ui.monthSearch.trim()) {
+            const q = ui.monthSearch.trim().toLowerCase();
+            if (!x.v.name.toLowerCase().includes(q) && !(x.v.area || '').toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+        filtered.sort((a, b) => a.ms.daysCount - b.ms.daysCount || b.remaining - a.remaining || a.v.name.localeCompare(b.v.name, 'vi'));
+        const maxBar = Math.max(4, ...venueStats.map(x => Math.max(x.ms.daysCount, x.tgt)));
+
+        const kpiHTML = `
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div class="surface-card rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-[var(--muted-foreground)]">Độ phủ tháng ${m + 1}</div>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="text-xl font-semibold tabular-nums">${covered}/${venueStats.length}</span>
+                <span class="text-xs font-medium ${coveragePct === 100 ? 'text-[var(--success)]' : 'text-[var(--primary)]'}">${coveragePct}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden surface-subtle mt-1.5">
+                <div class="h-full rounded-full" style="width:${coveragePct}%; background:${coveragePct === 100 ? 'var(--success)' : 'var(--primary)'}"></div>
+              </div>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-[var(--muted-foreground)]">Quán CHƯA chạy (0 lần)</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5 ${missing ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${missing}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${missing ? 'Ưu tiên sắp xen kẽ' : 'Đủ tất cả quán'}</div>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-[var(--muted-foreground)]">Đang thiếu mục tiêu</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5 text-[var(--warning)]">${venueStats.filter(x => x.status === 'under').length}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Cần chạy bù</div>
+            </div>
+            <div class="surface-card rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-[var(--muted-foreground)]">Tổng buổi chạy tháng</div>
+              <div class="text-xl font-semibold tabular-nums mt-0.5">${totalMonthShifts}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">TB ${(totalMonthShifts / venueStats.length).toFixed(1)} buổi/quán</div>
+            </div>
+          </div>
+        `;
+
+        const controlsHTML = `
+          <div class="surface-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev-month" type="button" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+              <div class="px-3.5 h-8 rounded-lg surface-subtle border border-soft flex items-center text-sm font-semibold tabular-nums">${fmtMonthYear(y, m)}</div>
+              <button id="btn-next-month" type="button" class="btn-outline w-8 h-8 rounded-lg flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                ${[['all', 'Tất cả'], ['missing', `Chưa chạy (${missing})`], ['under', 'Cần bù'], ['done', 'Đủ']].map(([val, lbl]) => `
+                  <button type="button" data-month-filter="${val}" class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                    ui.monthFilter === val ? (val === 'missing' && missing ? 'tint-error' : 'tint-primary') : 'surface-subtle text-[var(--muted-foreground)]'
+                  }">${lbl}</button>
+                `).join('')}
+              </div>
+              <input id="month-search" type="text" value="${esc(ui.monthSearch)}" placeholder="Tìm quán..." class="h-8 px-2.5 rounded-lg text-xs w-36" />
+              <div class="flex items-center rounded-lg surface-subtle p-0.5 border border-soft">
+                <button type="button" data-month-mode="weeks" class="px-2.5 py-1 rounded-md text-xs font-medium ${ui.monthViewMode === 'weeks' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Theo tuần</button>
+                <button type="button" data-month-mode="days" class="px-2.5 py-1 rounded-md text-xs font-medium ${ui.monthViewMode === 'days' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}">Theo ngày (1–${dates.length})</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        let matrixHTML = '';
+        if (ui.monthViewMode === 'weeks') {
+          const wHeaders = weeks.map(w => `
+            <th class="grid-head-cell px-2.5 py-2.5 text-center whitespace-nowrap">
+              <button type="button" data-jump-week="${toDateKey(w.monday)}" class="hover:text-[var(--primary)]">
+                <div class="text-xs font-semibold">Tuần ${w.index}</div>
+                <div class="text-[11px] font-normal text-[var(--muted-foreground)] tabular-nums">${w.range}</div>
+              </button>
+            </th>
+          `).join('');
+          const rowsHTML = filtered.map(({ v, ms, tgt, remaining, weekCounts, status }, rIdx) => {
+            const wCells = weekCounts.map((c, idx) => {
+              const cls = c === 0 ? 'hm-0' : c === 1 ? 'hm-1' : c === 2 ? 'hm-2' : c === 3 ? 'hm-3' : 'hm-high';
+              return `<td class="grid-cell px-1.5 py-1.5 text-center">
+                <button type="button" data-jump-week="${toDateKey(weeks[idx].monday)}" class="w-full min-w-[56px] py-1.5 rounded-lg text-xs font-semibold tabular-nums hover:ring-2 hover:ring-[var(--primary)] ${cls}">${c === 0 ? '—' : `${c} lần`}</button>
+              </td>`;
+            }).join('');
+            const statusBadge = status === 'missing' ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold tint-error whitespace-nowrap">Chưa chạy</span>`
+              : status === 'under' ? `<span class="px-2 py-0.5 rounded-full text-xs font-medium tint-warning whitespace-nowrap">Thiếu ${remaining}</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold tint-success whitespace-nowrap">Đủ</span>`;
+            const lastTxt = ms.lastDate ? `${fmtDM(ms.lastDate)}${ms.daysSinceLast >= 0 ? ` (${ms.daysSinceLast === 0 ? 'nay' : `${ms.daysSinceLast}n`})` : ''}` : '—';
+            return `
+              <tr class="row-hover ${rIdx % 2 === 1 ? 'row-zebra' : ''}">
+                <td class="sticky-col-left sticky-shadow grid-cell px-3 py-2 min-w-[175px]">
+                  <div class="font-medium text-sm">${esc(v.name)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${esc(v.area || '—')}</div>
+                </td>
+                ${wCells}
+                <td class="grid-cell px-2.5 py-2 text-center tabular-nums font-semibold ${status === 'missing' ? 'text-[var(--error)]' : ''}">${ms.daysCount} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${tgt}</span></td>
+                <td class="grid-cell px-2.5 py-2 text-center">${statusBadge}</td>
+                <td class="grid-cell px-3 py-2 text-xs text-[var(--muted-foreground)] tabular-nums whitespace-nowrap">${lastTxt}</td>
+                <td class="grid-cell px-3 py-2 text-right whitespace-nowrap">
+                  <button type="button" data-schedule-now="${v.id}" class="text-xs font-medium text-[var(--primary)] hover:underline">Sắp ngay →</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+          matrixHTML = `
+            <div class="surface-card rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                  <thead class="surface-thead">
+                    <tr>
+                      <th class="sticky-col-left sticky-shadow grid-head-cell px-3 py-2.5 text-left text-xs font-semibold">Quán (ít → nhiều)</th>
+                      ${wHeaders}
+                      <th class="grid-head-cell px-2.5 py-2.5 text-center text-xs font-semibold whitespace-nowrap">Tổng/MT</th>
+                      <th class="grid-head-cell px-2.5 py-2.5 text-center text-xs font-semibold whitespace-nowrap">Tình trạng</th>
+                      <th class="grid-head-cell px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap">Gần nhất</th>
+                      <th class="grid-head-cell px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap">Xếp lịch</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHTML}</tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else {
+          const dHeaders = dates.map(d => {
+            const isWk = d.getDay() === 0 || d.getDay() === 6;
+            const isTd = toDateKey(d) === toDateKey(new Date());
+            return `<th class="grid-head-cell px-0.5 py-2 text-center min-w-[26px] text-xs tabular-nums ${isTd ? 'text-[var(--primary)] font-bold col-today' : isWk ? 'text-[var(--muted-foreground)] col-weekend' : 'text-[var(--muted-foreground)]'}">${d.getDate()}</th>`;
+          }).join('');
+          const rowsHTML = filtered.map(({ v, ms, tgt, status }) => {
+            const cells = dates.map(d => {
+              const dk = toDateKey(d);
+              const val = getSlotValue(v.id, dk);
+              return `<td class="grid-cell px-0.5 py-1.5 text-center ${d.getDay() === 0 || d.getDay() === 6 ? 'col-weekend' : ''}">
+                ${val ? `<button type="button" data-jump-week="${toDateKey(getMonday(d))}" title="${esc(v.name)} · ${fmtDM(d)}: ${esc(val)}" class="w-5 h-5 mx-auto rounded-md flex items-center justify-center text-[11px] font-bold" style="background:var(--primary); color:var(--primary-foreground)">✓</button>`
+                : `<span class="w-5 h-5 mx-auto rounded-md block hm-0"></span>`}
+              </td>`;
+            }).join('');
+            return `
+              <tr class="row-hover">
+                <td class="sticky-col-left sticky-shadow grid-cell px-3 py-1.5 min-w-[165px]">
+                  <div class="font-medium text-xs sm:text-sm truncate ${status === 'missing' ? 'text-[var(--error)]' : ''}">${esc(v.name)}</div>
+                </td>
+                ${cells}
+                <td class="grid-cell px-2.5 py-1.5 text-center text-xs font-semibold tabular-nums whitespace-nowrap">${ms.daysCount}/${tgt}</td>
+              </tr>
+            `;
+          }).join('');
+          matrixHTML = `
+            <div class="surface-card rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                  <thead class="surface-thead">
+                    <tr>
+                      <th class="sticky-col-left sticky-shadow grid-head-cell px-3 py-2 text-left text-xs font-semibold">Quán</th>
+                      ${dHeaders}
+                      <th class="grid-head-cell px-2.5 py-2 text-center text-xs font-semibold">Tổng</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHTML}</tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        const barsHTML = [...venueStats].sort((a, b) => a.ms.daysCount - b.ms.daysCount || a.v.name.localeCompare(b.v.name, 'vi')).map(({ v, ms, tgt, status }) => {
+          const wPct = Math.round((ms.daysCount / maxBar) * 100);
+          const tgtPct = Math.round((tgt / maxBar) * 100);
+          const color = status === 'missing' ? 'var(--error)' : status === 'under' ? 'var(--primary)' : 'var(--success)';
+          return `
+            <div class="flex items-center gap-3 text-xs sm:text-sm">
+              <div class="w-36 sm:w-44 truncate font-medium shrink-0">${esc(v.name)}</div>
+              <div class="flex-1 h-5 rounded-md surface-subtle relative overflow-hidden">
+                <div class="h-full rounded-md" style="width:${Math.max(wPct, ms.daysCount ? 5 : 0)}%; background:${color}; opacity:0.85"></div>
+                <div class="absolute top-0 bottom-0 w-0.5" style="left:${tgtPct}%; background:var(--foreground); opacity:0.45" title="Mục tiêu: ${tgt}/tháng"></div>
+              </div>
+              <div class="w-16 text-right tabular-nums text-xs shrink-0"><b class="${status === 'missing' ? 'text-[var(--error)]' : ''}">${ms.daysCount}</b><span class="text-[var(--muted-foreground)]">/${tgt}</span></div>
+            </div>
+          `;
+        }).join('');
+
+        main.innerHTML = kpiHTML + controlsHTML + matrixHTML + `
+          <div class="surface-card rounded-xl p-4 space-y-3">
+            <div>
+              <h2 class="text-sm font-semibold">So sánh tần suất chạy PG — ${fmtMonthYear(y, m)}</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Vạch dọc biểu thị mục tiêu tháng · Quán trên cùng đang thiếu nhất</p>
+            </div>
+            <div class="space-y-2">${barsHTML}</div>
+          </div>
+        `;
+
+        document.getElementById('btn-prev-month')?.addEventListener('click', () => { ui.monthIdx--; if (ui.monthIdx < 0) { ui.monthIdx = 11; ui.monthYear--; } renderMonthView(); });
+        document.getElementById('btn-next-month')?.addEventListener('click', () => { ui.monthIdx++; if (ui.monthIdx > 11) { ui.monthIdx = 0; ui.monthYear++; } renderMonthView(); });
+        document.querySelectorAll('[data-month-filter]').forEach(btn => btn.addEventListener('click', () => { ui.monthFilter = btn.getAttribute('data-month-filter'); renderMonthView(); }));
+        document.querySelectorAll('[data-month-mode]').forEach(btn => btn.addEventListener('click', () => { ui.monthViewMode = btn.getAttribute('data-month-mode'); renderMonthView(); }));
+        document.getElementById('month-search')?.addEventListener('input', (e) => {
+          ui.monthSearch = e.target.value;
+          const pos = e.target.selectionStart; renderMonthView();
+          const inp = document.getElementById('month-search'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+        });
+        document.querySelectorAll('[data-jump-week]').forEach(btn => btn.addEventListener('click', () => {
+          ui.weekMonday = btn.getAttribute('data-jump-week'); ui.tab = 'week'; render();
+        }));
+        document.querySelectorAll('[data-schedule-now]').forEach(btn => btn.addEventListener('click', () => {
+          const vid = btn.getAttribute('data-schedule-now');
+          const rows = ensureWeekRows(ui.weekMonday);
+          if (!rows.includes(vid)) {
+            const emptyIdx = rows.indexOf('');
+            if (emptyIdx >= 0) rows[emptyIdx] = vid;
+            else rows.push(vid);
+            saveState();
+          }
+          ui.highlightVenueId = vid;
+          ui.tab = 'week';
+          render();
+          const v = state.venues.find(x => x.id === vid);
+          showToast(`Đã đưa "${v?.name}" vào lịch tuần để chọn PG`, 'info');
+        }));
       }
-      syncUI();
-    };
 
-    el.inpDate.onchange = e => { state.customDate = e.target.value; syncUI(); };
-    el.inpTime.oninput = e => { state.customTime = e.target.value; syncUI(); };
+      // ---------- VIEW 3: Danh sách quán (Full CRUD, Inline Quick Add) ----------
+      function renderVenuesView() {
+        const main = document.getElementById('app-main');
+        const y = ui.monthYear, m = ui.monthIdx;
 
-    el.toggleBrand.onchange = e => { state.showBrand = e.target.checked; syncUI(); };
-    el.toggleVerified.onchange = e => { state.showVerified = e.target.checked; syncUI(); };
-    el.toggleCoord.onchange = e => { state.showCoord = e.target.checked; syncUI(); };
+        const rows = state.venues.map((v, idx) => {
+          const ms = getVenueMonthStats(v.id, y, m);
+          return `
+            <tr class="row-hover ${idx % 2 === 1 ? 'row-zebra' : ''} ${v.active === false ? 'opacity-55' : ''}">
+              <td class="grid-cell text-center text-xs text-[var(--muted-foreground)] tabular-nums w-10">${idx + 1}</td>
+              <td class="grid-cell px-3.5 py-2.5">
+                <div class="font-medium text-sm text-[var(--foreground)]">${esc(v.name)}</div>
+                ${v.note ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(v.note)}</div>` : ''}
+              </td>
+              <td class="grid-cell px-3 py-2.5 text-xs text-[var(--muted-foreground)] whitespace-nowrap">${esc(v.area || '—')}</td>
+              <td class="grid-cell px-3 py-2.5 text-center tabular-nums text-xs font-semibold">${v.targetMonth || 6} buổi/tháng</td>
+              <td class="grid-cell px-3 py-2.5 text-center tabular-nums text-xs">
+                <span class="px-2 py-0.5 rounded-full font-medium ${ms.daysCount === 0 ? 'tint-error' : ms.daysCount >= (v.targetMonth || 6) ? 'tint-success' : 'tint-primary'}">${ms.daysCount} buổi</span>
+              </td>
+              <td class="grid-cell px-3 py-2.5 text-center">
+                <button type="button" data-toggle-venue="${v.id}" class="text-xs px-2 py-0.5 rounded-full font-medium ${v.active === false ? 'tint-neutral' : 'tint-success'}">${v.active === false ? 'Tạm ngưng' : 'Đang mở'}</button>
+              </td>
+              <td class="grid-cell px-3.5 py-2.5 text-right whitespace-nowrap">
+                <button type="button" data-edit-venue="${v.id}" class="btn-outline h-7 px-2.5 rounded-md text-xs font-medium mr-1.5">Sửa</button>
+                <button type="button" data-del-venue="${v.id}" class="h-7 px-2.5 rounded-md text-xs font-medium tint-error hover:opacity-90">Xóa</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
 
-    el.inpAddress.oninput = e => { state.address = e.target.value; syncUI(); };
-    el.inpCoord.oninput = e => { state.coord = e.target.value; syncUI(); };
-    el.inpNote.oninput = e => { state.note = e.target.value; syncUI(); };
-    el.inpVerifyCode.oninput = e => { state.verifyCode = e.target.value.toUpperCase(); syncUI(); };
+        main.innerHTML = `
+          <div class="surface-card rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">Danh sách quán</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Mọi thay đổi thêm / sửa / xóa sẽ tự động đồng bộ sang ô <b>Chọn quán</b> bên mục Sắp lịch tuần.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-bulk-venues" type="button" class="btn-outline h-8 px-3 rounded-lg text-xs font-medium">Dán nhiều quán</button>
+                ${state.venues.length ? `<button id="btn-clear-venues" type="button" class="h-8 px-3 rounded-lg text-xs font-medium tint-error">Xóa tất cả</button>` : ''}
+              </div>
+            </div>
 
-    el.btnRandomCode.onclick = () => {
-      const randomCode = generateRandomVerifyCode(14);
-      state.verifyCode = randomCode;
-      el.inpVerifyCode.value = randomCode;
-      syncUI();
-    };
+            <!-- Inline Quick Add Venue Form -->
+            <form id="form-quick-venue" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-soft">
+              <input id="qv-name" type="text" placeholder="Nhập tên quán mới..." class="sm:col-span-4 h-9 px-3 rounded-lg text-sm" required />
+              <input id="qv-area" type="text" placeholder="Khu vực / Quận (tuỳ chọn)" class="sm:col-span-3 h-9 px-3 rounded-lg text-sm" />
+              <input id="qv-target" type="number" min="1" max="31" value="6" title="Mục tiêu buổi chạy mỗi tháng" placeholder="MT/tháng" class="sm:col-span-2 h-9 px-3 rounded-lg text-sm tabular-nums" />
+              <button type="submit" class="sm:col-span-3 btn-primary h-9 px-4 rounded-lg text-xs sm:text-sm font-medium">+ Thêm quán</button>
+            </form>
+          </div>
 
-    document.getElementById('btnSwitchCam').onclick = () => {
-      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
-      startCamera();
-    };
+          <div class="surface-card rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-sm">
+                <thead class="surface-thead">
+                  <tr>
+                    <th class="grid-head-cell px-1.5 py-2.5 text-center text-xs font-semibold text-[var(--muted-foreground)] w-10">#</th>
+                    <th class="grid-head-cell px-3.5 py-2.5 text-left text-xs font-semibold">Tên quán</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-left text-xs font-semibold">Khu vực</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-center text-xs font-semibold">Mục tiêu tháng</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-center text-xs font-semibold">Đã chạy T${m + 1}</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-center text-xs font-semibold">Trạng thái</th>
+                    <th class="grid-head-cell px-3.5 py-2.5 text-right text-xs font-semibold">Sửa / Xóa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows || `<tr><td colspan="7" class="py-10 text-center text-sm text-[var(--muted-foreground)]">Danh sách quán đang trống. Nhập tên quán ở ô phía trên để thêm mới.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
 
-    el.btnRetryCam.onclick = startCamera;
-    document.getElementById('btnGetGps').onclick = fetchGPS;
-    document.getElementById('btnCapture').onclick = captureToPreview;
-    document.getElementById('btnRetake').onclick = () => el.resultModal.classList.remove('show');
+        document.getElementById('form-quick-venue')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInp = document.getElementById('qv-name');
+          const name = nameInp.value.trim();
+          if (!name) return nameInp.focus();
+          const area = document.getElementById('qv-area').value.trim();
+          const targetMonth = Math.max(1, Number(document.getElementById('qv-target').value) || 6);
+          state.venues.push({ id: uid('v'), name, area, targetMonth, targetWeek: 2, active: true, note: '' });
+          saveState();
+          render();
+          document.getElementById('qv-name')?.focus();
+          showToast(`Đã thêm quán "${name}"`);
+        });
+        document.getElementById('btn-bulk-venues')?.addEventListener('click', openBulkVenuesModal);
+        document.getElementById('btn-clear-venues')?.addEventListener('click', () => {
+          openModal({
+            title: 'Xóa tất cả quán?',
+            bodyHTML: `<p class="text-sm text-[var(--muted-foreground)]">Toàn bộ danh sách quán và các ca đã sắp cho các quán đó sẽ bị xóa (bạn vẫn có thể bấm Hoàn tác).</p>`,
+            footerHTML: `
+              <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+              <button id="confirm-del-all-venues" type="button" class="h-9 px-4 rounded-lg text-xs font-semibold tint-error">Xóa tất cả</button>
+            `,
+            onOpen: () => {
+              document.getElementById('confirm-del-all-venues').onclick = () => {
+                pushUndo('xóa tất cả quán');
+                state.venues = []; state.schedule = {}; state.weekRows = {};
+                saveState(); closeModal(); render();
+                showToast('Đã xóa tất cả quán', 'info', { label: 'Hoàn tác', onClick: performUndo });
+              };
+            }
+          });
+        });
+        document.querySelectorAll('[data-edit-venue]').forEach(btn => btn.addEventListener('click', () => openVenueModal(btn.getAttribute('data-edit-venue'))));
+        document.querySelectorAll('[data-toggle-venue]').forEach(btn => btn.addEventListener('click', () => {
+          const v = state.venues.find(x => x.id === btn.getAttribute('data-toggle-venue'));
+          if (v) { v.active = v.active === false ? true : false; saveState(); render(); }
+        }));
+        document.querySelectorAll('[data-del-venue]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-venue');
+          const v = state.venues.find(x => x.id === id);
+          if (!v) return;
+          pushUndo(`xóa quán ${v.name}`);
+          state.venues = state.venues.filter(x => x.id !== id);
+          Object.keys(state.schedule).forEach(k => { if (k.startsWith(id + '|')) delete state.schedule[k]; });
+          Object.keys(state.weekRows || {}).forEach(mk => {
+            state.weekRows[mk] = state.weekRows[mk].map(x => (x === id ? '' : x));
+          });
+          saveState(); render();
+          showToast(`Đã xóa quán "${v.name}"`, 'info', { label: 'Hoàn tác', onClick: performUndo });
+        }));
+      }
 
-    document.getElementById('fileInput').onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        el.uploadedPreview.src = ev.target.result;
-        el.uploadedPreview.style.display = 'block';
-        el.video.style.display = 'none';
-        el.camStatus.classList.remove('show');
-        state.usingUploadedImage = true;
-      };
-      reader.readAsDataURL(file);
-    };
+      // ---------- VIEW 4: Danh sách PG (Full CRUD, Inline Quick Add) ----------
+      function renderPGsView() {
+        const main = document.getElementById('app-main');
+        const weekDays = getWeekDays(parseDateKey(ui.weekMonday));
+        const refMonth = weekDays[3].getMonth(), refYear = weekDays[3].getFullYear();
+        const stats = getPGStats(weekDays, refYear, refMonth);
+        const maxShift = Math.max(1, ...stats.map(p => p.monthShifts));
 
-    (async function init() {
-      syncUI();
-      setInterval(() => {
-        if (state.autoTime) updateClock();
-      }, 1000);
-      await ensureFontsLoaded();
-      startCamera();
+        const rows = stats.map((p, idx) => {
+          const isAdHoc = !p.roster;
+          const topVenues = Array.from(p.monthVenues.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([vn, c]) => `${vn} (${c})`).join(', ');
+          return `
+            <tr class="row-hover ${idx % 2 === 1 ? 'row-zebra' : ''}">
+              <td class="grid-cell text-center text-xs text-[var(--muted-foreground)] tabular-nums w-10">${idx + 1}</td>
+              <td class="grid-cell px-3.5 py-2.5">
+                <div class="font-medium text-sm flex items-center gap-1.5">
+                  ${esc(p.name)}
+                  ${isAdHoc ? `<span class="text-[11px] px-1.5 py-0.5 rounded tint-warning">Ngoài DS</span>` : ''}
+                </div>
+                ${p.roster?.fullName || p.roster?.note ? `<div class="text-xs text-[var(--muted-foreground)]">${esc([p.roster?.fullName, p.roster?.note].filter(Boolean).join(' · '))}</div>` : ''}
+              </td>
+              <td class="grid-cell px-3 py-2.5 text-xs text-[var(--muted-foreground)] tabular-nums whitespace-nowrap">${esc(p.roster?.phone || '—')}</td>
+              <td class="grid-cell px-3 py-2.5 text-center tabular-nums">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${p.weekDays.size ? 'tint-primary' : 'tint-neutral'}">${p.weekDays.size} ngày</span>
+              </td>
+              <td class="grid-cell px-3 py-2.5">
+                <div class="flex items-center gap-2 min-w-[115px]">
+                  <div class="flex-1 h-2 rounded-full surface-subtle overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${Math.round((p.monthShifts / maxShift) * 100)}%; background:var(--primary)"></div>
+                  </div>
+                  <span class="text-xs font-semibold tabular-nums w-11 text-right">${p.monthShifts} ca</span>
+                </div>
+              </td>
+              <td class="grid-cell px-3 py-2.5 text-xs text-[var(--muted-foreground)] max-w-[210px] truncate" title="${esc(topVenues)}">${esc(topVenues || '—')}</td>
+              <td class="grid-cell px-3.5 py-2.5 text-right whitespace-nowrap">
+                ${isAdHoc
+                  ? `<button type="button" data-promote-pg="${esc(p.name)}" class="btn-outline h-7 px-2.5 rounded-md text-xs font-medium text-[var(--primary)]">Lưu vào DS</button>`
+                  : `<button type="button" data-edit-pg="${p.roster.id}" class="btn-outline h-7 px-2.5 rounded-md text-xs font-medium mr-1.5">Sửa</button>
+                     <button type="button" data-del-pg="${p.roster.id}" class="h-7 px-2.5 rounded-md text-xs font-medium tint-error hover:opacity-90">Xóa</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        main.innerHTML = `
+          <div class="surface-card rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">Danh sách PG</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Mọi PG thêm tại đây sẽ hiện ngay trong ô <b>Chọn PG</b> ở mục Sắp lịch tuần.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-bulk-pgs" type="button" class="btn-outline h-8 px-3 rounded-lg text-xs font-medium">Dán nhiều PG</button>
+                ${state.pgs.length ? `<button id="btn-clear-pgs" type="button" class="h-8 px-3 rounded-lg text-xs font-medium tint-error">Xóa tất cả</button>` : ''}
+              </div>
+            </div>
+
+            <!-- Inline Quick Add PG Form -->
+            <form id="form-quick-pg" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-soft">
+              <input id="qp-name" type="text" placeholder="Tên gọi PG (hiển thị trên lịch)..." class="sm:col-span-4 h-9 px-3 rounded-lg text-sm" required />
+              <input id="qp-full" type="text" placeholder="Họ tên đầy đủ (tuỳ chọn)" class="sm:col-span-3 h-9 px-3 rounded-lg text-sm" />
+              <input id="qp-phone" type="tel" placeholder="Số điện thoại (tuỳ chọn)" class="sm:col-span-2 h-9 px-3 rounded-lg text-sm" />
+              <button type="submit" class="sm:col-span-3 btn-primary h-9 px-4 rounded-lg text-xs sm:text-sm font-medium">+ Thêm PG</button>
+            </form>
+          </div>
+
+          <div class="surface-card rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-sm">
+                <thead class="surface-thead">
+                  <tr>
+                    <th class="grid-head-cell px-1.5 py-2.5 text-center text-xs font-semibold text-[var(--muted-foreground)] w-10">#</th>
+                    <th class="grid-head-cell px-3.5 py-2.5 text-left text-xs font-semibold">Tên PG</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-left text-xs font-semibold">SĐT</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-center text-xs font-semibold">Tuần này</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-left text-xs font-semibold">Tháng ${refMonth + 1}</th>
+                    <th class="grid-head-cell px-3 py-2.5 text-left text-xs font-semibold">Quán đã chạy</th>
+                    <th class="grid-head-cell px-3.5 py-2.5 text-right text-xs font-semibold">Sửa / Xóa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows || `<tr><td colspan="7" class="py-10 text-center text-sm text-[var(--muted-foreground)]">Danh sách PG đang trống. Nhập tên PG ở ô phía trên để thêm mới.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('form-quick-pg')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInp = document.getElementById('qp-name');
+          const name = nameInp.value.trim();
+          if (!name) return nameInp.focus();
+          if (state.pgs.some(p => normalizeName(p.name) === normalizeName(name))) {
+            return showToast(`Tên PG "${name}" đã có trong danh sách`, 'warning');
+          }
+          state.pgs.push({
+            id: uid('p'),
+            name,
+            fullName: document.getElementById('qp-full').value.trim(),
+            phone: document.getElementById('qp-phone').value.trim(),
+            note: '', active: true
+          });
+          saveState(); render();
+          document.getElementById('qp-name')?.focus();
+          showToast(`Đã thêm PG "${name}"`);
+        });
+        document.getElementById('btn-bulk-pgs')?.addEventListener('click', openBulkPGsModal);
+        document.getElementById('btn-clear-pgs')?.addEventListener('click', () => {
+          openModal({
+            title: 'Xóa tất cả PG khỏi danh sách?',
+            bodyHTML: `<label class="flex items-start gap-2.5 p-3 rounded-xl surface-subtle cursor-pointer border border-soft text-sm">
+              <input id="chk-clear-pg-sched" type="checkbox" class="mt-0.5 accent-[var(--primary)]" />
+              <span>Xóa luôn tên PG trong các ca đã sắp của lịch (nếu bỏ chọn thì giữ lại lịch sử ca cũ).</span>
+            </label>`,
+            footerHTML: `
+              <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+              <button id="confirm-del-all-pgs" type="button" class="h-9 px-4 rounded-lg text-xs font-semibold tint-error">Xóa tất cả</button>
+            `,
+            onOpen: () => {
+              document.getElementById('confirm-del-all-pgs').onclick = () => {
+                pushUndo('xóa tất cả PG');
+                if (document.getElementById('chk-clear-pg-sched').checked) state.schedule = {};
+                state.pgs = [];
+                saveState(); closeModal(); render();
+                showToast('Đã xóa tất cả PG', 'info', { label: 'Hoàn tác', onClick: performUndo });
+              };
+            }
+          });
+        });
+        document.querySelectorAll('[data-edit-pg]').forEach(btn => btn.addEventListener('click', () => openPGModal(btn.getAttribute('data-edit-pg'))));
+        document.querySelectorAll('[data-promote-pg]').forEach(btn => btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-promote-pg');
+          state.pgs.push({ id: uid('p'), name, fullName: '', phone: '', note: '', active: true });
+          saveState(); render(); showToast(`Đã lưu "${name}" vào danh sách PG`);
+        }));
+        document.querySelectorAll('[data-del-pg]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-pg');
+          const p = state.pgs.find(x => x.id === id);
+          if (!p) return;
+          pushUndo(`xóa PG ${p.name}`);
+          state.pgs = state.pgs.filter(x => x.id !== id);
+          removePGFromSchedule(p.name);
+          saveState(); render();
+          showToast(`Đã xóa PG "${p.name}"`, 'info', { label: 'Hoàn tác', onClick: performUndo });
+        }));
+      }
+
+      // ---------- Modals ----------
+      function openVenueModal(venueId) {
+        const existing = venueId ? state.venues.find(v => v.id === venueId) : null;
+        openModal({
+          title: existing ? 'Sửa thông tin quán' : 'Thêm quán mới',
+          bodyHTML: `
+            <div class="space-y-3 text-sm">
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Tên quán *</label>
+                <input id="m-v-name" type="text" value="${esc(existing?.name || '')}" placeholder="VD: Quán Ốc Đêm Q1" class="w-full h-9 px-3 rounded-lg text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Khu vực / Quận</label>
+                  <input id="m-v-area" type="text" value="${esc(existing?.area || '')}" placeholder="VD: Quận 1" class="w-full h-9 px-3 rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Mục tiêu buổi / tháng</label>
+                  <input id="m-v-tmonth" type="number" min="1" max="31" value="${existing?.targetMonth || 6}" class="w-full h-9 px-3 rounded-lg text-sm tabular-nums" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Ghi chú (giờ chạy, yêu cầu...)</label>
+                <input id="m-v-note" type="text" value="${esc(existing?.note || '')}" placeholder="VD: 19h–23h, đông cuối tuần" class="w-full h-9 px-3 rounded-lg text-sm" />
+              </div>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-v-save" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">${existing ? 'Lưu thay đổi' : 'Thêm quán'}</button>
+          `,
+          onOpen: () => {
+            const nameInp = document.getElementById('m-v-name'); nameInp.focus();
+            document.getElementById('m-v-save').onclick = () => {
+              const name = nameInp.value.trim();
+              if (!name) return nameInp.focus();
+              const data = {
+                name,
+                area: document.getElementById('m-v-area').value.trim(),
+                targetMonth: Math.max(1, Number(document.getElementById('m-v-tmonth').value) || 6),
+                targetWeek: 2,
+                note: document.getElementById('m-v-note').value.trim(),
+                active: existing ? existing.active !== false : true
+              };
+              if (existing) Object.assign(existing, data);
+              else state.venues.push({ id: uid('v'), ...data });
+              saveState(); closeModal(); render();
+              showToast(existing ? `Đã cập nhật "${name}"` : `Đã thêm quán "${name}"`);
+            };
+          }
+        });
+      }
+
+      function openBulkVenuesModal() {
+        openModal({
+          title: 'Dán nhanh nhiều quán',
+          bodyHTML: `
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <p class="text-[var(--muted-foreground)]">Mỗi dòng 1 quán. Có thể thêm khu vực và mục tiêu tháng ngăn bởi dấu <code>|</code>.</p>
+              <textarea id="m-bulk-v" rows="7" placeholder="Quán A | Quận 1 | 8&#10;Quán B | Bình Thạnh | 6&#10;Quán C" class="w-full p-3 rounded-lg text-sm font-mono"></textarea>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-bulk-v-save" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">Thêm vào danh sách</button>
+          `,
+          onOpen: () => {
+            document.getElementById('m-bulk-v-save').onclick = () => {
+              const lines = document.getElementById('m-bulk-v').value.split('\n').map(s => s.trim()).filter(Boolean);
+              let added = 0;
+              lines.forEach(line => {
+                const [name, area = '', tgt = '6'] = line.split('|').map(s => s.trim());
+                if (name) {
+                  state.venues.push({ id: uid('v'), name, area, targetMonth: Math.max(1, Number(tgt) || 6), targetWeek: 2, active: true, note: '' });
+                  added++;
+                }
+              });
+              saveState(); closeModal(); render();
+              showToast(`Đã thêm ${added} quán mới`);
+            };
+          }
+        });
+      }
+
+      function openPGModal(pgId) {
+        const existing = pgId ? state.pgs.find(p => p.id === pgId) : null;
+        openModal({
+          title: existing ? 'Sửa thông tin PG' : 'Thêm PG mới',
+          bodyHTML: `
+            <div class="space-y-3 text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Tên gọi ngắn (hiện trên lịch) *</label>
+                  <input id="m-p-name" type="text" value="${esc(existing?.name || '')}" placeholder="VD: Linh" class="w-full h-9 px-3 rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Số điện thoại</label>
+                  <input id="m-p-phone" type="tel" value="${esc(existing?.phone || '')}" placeholder="09xx xxx xxx" class="w-full h-9 px-3 rounded-lg text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Họ tên đầy đủ</label>
+                <input id="m-p-full" type="text" value="${esc(existing?.fullName || '')}" placeholder="VD: Nguyễn Khánh Linh" class="w-full h-9 px-3 rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Ghi chú</label>
+                <input id="m-p-note" type="text" value="${esc(existing?.note || '')}" placeholder="VD: Khu vực ưu tiên, ca rảnh..." class="w-full h-9 px-3 rounded-lg text-sm" />
+              </div>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-p-save" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">${existing ? 'Lưu thay đổi' : 'Thêm PG'}</button>
+          `,
+          onOpen: () => {
+            const inp = document.getElementById('m-p-name'); inp.focus();
+            document.getElementById('m-p-save').onclick = () => {
+              const name = inp.value.trim();
+              if (!name) return inp.focus();
+              const data = {
+                name,
+                fullName: document.getElementById('m-p-full').value.trim(),
+                phone: document.getElementById('m-p-phone').value.trim(),
+                note: document.getElementById('m-p-note').value.trim(),
+                active: true
+              };
+              if (existing) {
+                renamePGInSchedule(existing.name, name);
+                Object.assign(existing, data);
+              } else {
+                state.pgs.push({ id: uid('p'), ...data });
+              }
+              saveState(); closeModal(); render();
+              showToast(existing ? `Đã cập nhật PG "${name}"` : `Đã thêm PG "${name}"`);
+            };
+          }
+        });
+      }
+
+      function openBulkPGsModal() {
+        openModal({
+          title: 'Dán nhanh nhiều PG',
+          bodyHTML: `
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <p class="text-[var(--muted-foreground)]">Mỗi dòng 1 PG. Có thể thêm SĐT và họ tên ngăn bởi dấu <code>|</code>.</p>
+              <textarea id="m-bulk-p" rows="7" placeholder="Linh | 0901 234 567 | Nguyễn Khánh Linh&#10;Thảo | 0902 345 678&#10;My" class="w-full p-3 rounded-lg text-sm font-mono"></textarea>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-bulk-p-save" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">Thêm vào danh sách</button>
+          `,
+          onOpen: () => {
+            document.getElementById('m-bulk-p-save').onclick = () => {
+              const lines = document.getElementById('m-bulk-p').value.split('\n').map(s => s.trim()).filter(Boolean);
+              let added = 0;
+              lines.forEach(line => {
+                const [name, phone = '', fullName = ''] = line.split('|').map(s => s.trim());
+                if (name && !state.pgs.some(p => normalizeName(p.name) === normalizeName(name))) {
+                  state.pgs.push({ id: uid('p'), name, phone, fullName, note: '', active: true });
+                  added++;
+                }
+              });
+              saveState(); closeModal(); render();
+              showToast(`Đã thêm ${added} PG mới`);
+            };
+          }
+        });
+      }
+
+      function openCopyPrevWeekModal() {
+        const curMon = parseDateKey(ui.weekMonday);
+        const prevMon = addDays(curMon, -7);
+        const curDays = getWeekDays(curMon), prevDays = getWeekDays(prevMon);
+        openModal({
+          title: 'Sao chép từ tuần trước',
+          bodyHTML: `
+            <div class="space-y-3 text-sm">
+              <p class="text-[var(--muted-foreground)]">Chép từ <b>${fmtDM(prevDays[0])}–${fmtDM(prevDays[6])}</b> sang <b>${fmtDM(curDays[0])}–${fmtDM(curDays[6])}</b>.</p>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl surface-subtle border border-soft cursor-pointer">
+                <input type="radio" name="copyMode" value="empty" checked class="mt-0.5 accent-[var(--primary)]" />
+                <div><div class="font-medium">Chỉ điền các ô còn trống</div><div class="text-xs text-[var(--muted-foreground)]">Giữ nguyên lịch đã chọn tuần này</div></div>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl surface-subtle border border-soft cursor-pointer">
+                <input type="radio" name="copyMode" value="overwrite" class="mt-0.5 accent-[var(--primary)]" />
+                <div><div class="font-medium">Ghi đè toàn bộ tuần này</div><div class="text-xs text-[var(--muted-foreground)]">Thay bằng đúng quán &amp; PG của tuần trước</div></div>
+              </label>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-copy-apply" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">Sao chép</button>
+          `,
+          onOpen: () => {
+            document.getElementById('m-copy-apply').onclick = () => {
+              const mode = document.querySelector('input[name="copyMode"]:checked').value;
+              pushUndo('chép tuần trước');
+              const prevRows = ensureWeekRows(toDateKey(prevMon)).filter(Boolean);
+              const curRows = ensureWeekRows(ui.weekMonday);
+              let copied = 0;
+              prevRows.forEach(vid => {
+                if (!curRows.includes(vid)) {
+                  const emptyIdx = curRows.indexOf('');
+                  if (emptyIdx >= 0) curRows[emptyIdx] = vid;
+                  else curRows.push(vid);
+                }
+              });
+              getActiveVenues().forEach(v => {
+                for (let i = 0; i < 7; i++) {
+                  const pVal = getSlotValue(v.id, toDateKey(prevDays[i]));
+                  const cKey = toDateKey(curDays[i]);
+                  if (mode === 'overwrite') { setSlotValue(v.id, cKey, pVal); if (pVal) copied++; }
+                  else if (pVal && !getSlotValue(v.id, cKey)) { setSlotValue(v.id, cKey, pVal); copied++; }
+                }
+              });
+              saveState(); closeModal(); render();
+              showToast(`Đã chép ${copied} ca từ tuần trước`, 'success', { label: 'Hoàn tác', onClick: performUndo });
+            };
+          }
+        });
+      }
+
+      function openSmartSuggestModal() {
+        const activeVenues = getActiveVenues();
+        if (!activeVenues.length) return;
+        const weekDays = getWeekDays(parseDateKey(ui.weekMonday));
+        const weekKeys = weekDays.map(toDateKey);
+        const refMonth = weekDays[3].getMonth(), refYear = weekDays[3].getFullYear();
+
+        const candidates = activeVenues.map(v => {
+          const ws = getVenueWeekStats(v.id, weekDays);
+          const ms = getVenueMonthStats(v.id, refYear, refMonth);
+          const tgt = v.targetMonth || 6;
+          return { v, ws, ms, tgt, remaining: Math.max(0, tgt - ms.daysCount) };
+        }).sort((a, b) => (a.ms.daysCount === 0 ? -1 : 0) - (b.ms.daysCount === 0 ? -1 : 0) || b.remaining - a.remaining || a.ws.daysCount - b.ws.daysCount);
+
+        const listHTML = candidates.map(({ v, ws, ms, tgt, remaining }) => `
+          <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg surface-subtle border border-soft cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" data-sug-venue="${v.id}" ${remaining > 0 && ws.daysCount === 0 ? 'checked' : ''} class="accent-[var(--primary)]" />
+              <div class="min-w-0">
+                <div class="text-sm font-medium truncate">${esc(v.name)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${esc(v.area || '—')} · Tuần này: ${ws.daysCount} lần</div>
+              </div>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium tabular-nums ${ms.daysCount === 0 ? 'tint-error' : remaining > 0 ? 'tint-warning' : 'tint-success'}">${ms.daysCount}/${tgt}</span>
+          </label>
+        `).join('');
+
+        openModal({
+          title: 'Gợi ý sắp xen kẽ thông minh',
+          maxWidth: 'max-w-xl',
+          bodyHTML: `
+            <div class="space-y-3 text-xs sm:text-sm">
+              <p class="text-[var(--muted-foreground)]">Tự đưa các quán đang thiếu vào bảng tuần, giãn ngày không liền nhau và xoay vòng PG đều tay.</p>
+              <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl surface-subtle border border-soft">
+                <label class="flex items-center gap-2 text-xs font-medium">
+                  Mỗi quán tuần này:
+                  <select id="m-sug-freq" class="field h-8 px-2 rounded-lg text-xs">
+                    <option value="1">1 buổi / tuần</option>
+                    <option value="2" selected>2 buổi / tuần</option>
+                    <option value="3">3 buổi / tuần</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="m-sug-pg" type="checkbox" ${state.pgs.length ? 'checked' : ''} class="accent-[var(--primary)]" />
+                  Tự gán PG rảnh từ danh sách
+                </label>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">${listHTML}</div>
+            </div>
+          `,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="m-sug-apply" type="button" class="btn-primary h-9 px-4 rounded-lg text-xs font-medium">Áp dụng gợi ý</button>
+          `,
+          onOpen: () => {
+            document.getElementById('m-sug-apply').onclick = () => {
+              const ids = Array.from(document.querySelectorAll('[data-sug-venue]:checked')).map(el => el.getAttribute('data-sug-venue'));
+              if (!ids.length) return showToast('Chọn ít nhất 1 quán', 'warning');
+              const target = Number(document.getElementById('m-sug-freq').value) || 2;
+              const autoPG = document.getElementById('m-sug-pg').checked;
+              const pgs = getActivePGs();
+
+              pushUndo('gợi ý sắp xen kẽ');
+              const curRows = ensureWeekRows(ui.weekMonday);
+              const dayPG = new Map(weekKeys.map(dk => [dk, new Set()]));
+              const pgLoad = new Map(pgs.map(p => [normalizeName(p.name), 0]));
+              activeVenues.forEach(v => weekKeys.forEach(dk => parsePGNames(getSlotValue(v.id, dk)).forEach(n => {
+                const norm = normalizeName(n); dayPG.get(dk).add(norm);
+                if (pgLoad.has(norm)) pgLoad.set(norm, pgLoad.get(norm) + 1);
+              })));
+              const pickPG = dk => {
+                if (!autoPG || !pgs.length) return 'Chờ PG';
+                const busy = dayPG.get(dk);
+                const avail = pgs.filter(p => !busy.has(normalizeName(p.name)));
+                const pool = avail.length ? avail : pgs;
+                pool.sort((a, b) => (pgLoad.get(normalizeName(a.name)) || 0) - (pgLoad.get(normalizeName(b.name)) || 0));
+                const ch = pool[0];
+                const nm = normalizeName(ch.name);
+                busy.add(nm); pgLoad.set(nm, (pgLoad.get(nm) || 0) + 1);
+                return ch.name;
+              };
+              const orders = [[0, 3, 5, 1, 4, 2, 6], [1, 4, 6, 0, 3, 2, 5], [2, 5, 0, 3, 6, 1, 4]];
+              let added = 0;
+              ids.forEach((vid, i) => {
+                if (!curRows.includes(vid)) {
+                  const emptyIdx = curRows.indexOf('');
+                  if (emptyIdx >= 0) curRows[emptyIdx] = vid;
+                  else curRows.push(vid);
+                }
+                const ex = []; weekKeys.forEach((dk, idx) => { if (getSlotValue(vid, dk)) ex.push(idx); });
+                let need = target - ex.length;
+                const ord = orders[i % orders.length];
+                for (const dIdx of ord) {
+                  if (need <= 0) break;
+                  if (ex.includes(dIdx) || ex.some(e => Math.abs(e - dIdx) <= 1)) continue;
+                  setSlotValue(vid, weekKeys[dIdx], pickPG(weekKeys[dIdx])); ex.push(dIdx); need--; added++;
+                }
+                for (const dIdx of ord) {
+                  if (need <= 0) break;
+                  if (ex.includes(dIdx)) continue;
+                  setSlotValue(vid, weekKeys[dIdx], pickPG(weekKeys[dIdx])); ex.push(dIdx); need--; added++;
+                }
+              });
+              saveState(); closeModal(); render();
+              showToast(`Đã xếp thêm ${added} buổi xen kẽ!`, 'success', { label: 'Hoàn tác', onClick: performUndo });
+            };
+          }
+        });
+      }
+
+      // ---------- Export ----------
+      function copyText(text, msg) {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        else fallbackCopy(text, msg);
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast(msg); } catch { showToast('Không tự chép được', 'warning'); }
+        ta.remove();
+      }
+      function copyWeekScheduleZalo() {
+        const weekDays = getWeekDays(parseDateKey(ui.weekMonday));
+        const active = getActiveVenues();
+        const lines = [`📅 LỊCH PG TUẦN ${fmtDM(weekDays[0])} – ${fmtDM(weekDays[6])}/${weekDays[6].getFullYear()}`, '──────────────────'];
+        weekDays.forEach((d, i) => {
+          const dk = toDateKey(d);
+          const items = active.map(v => ({ name: v.name, pg: getSlotValue(v.id, dk) })).filter(x => x.pg);
+          lines.push(`\n▶ ${DAY_FULL[i]} (${fmtDM(d)}):`);
+          if (!items.length) lines.push('   (Trống)');
+          else items.forEach(it => lines.push(`   • ${it.name}: ${it.pg}`));
+        });
+        copyText(lines.join('\n'), 'Đã chép lịch tuần! Dán thẳng vào Zalo nhé.');
+      }
+      function copyDayScheduleZalo(d) {
+        const dk = toDateKey(d);
+        const dow = d.getDay() === 0 ? 6 : d.getDay() - 1;
+        const items = getActiveVenues().map(v => ({ name: v.name, pg: getSlotValue(v.id, dk) })).filter(x => x.pg);
+        const lines = [`📅 LỊCH PG ${DAY_FULL[dow].toUpperCase()} (${fmtDM(d)}/${d.getFullYear()})`];
+        if (!items.length) lines.push('(Trống)');
+        else items.forEach(it => lines.push(`• ${it.name}: ${it.pg}`));
+        copyText(lines.join('\n'), `Đã chép lịch ${DAY_FULL[dow]}`);
+      }
+      function exportMonthCSV() {
+        const y = ui.monthYear, m = ui.monthIdx;
+        const dates = getMonthDates(y, m);
+        const csvEsc = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+        const rows = [['Quán', 'Khu vực', ...dates.map(d => `${d.getDate()}/${m + 1}`), 'Tổng tháng', 'Mục tiêu tháng'].map(csvEsc).join(',')];
+        getActiveVenues().forEach(v => {
+          const ms = getVenueMonthStats(v.id, y, m);
+          rows.push([v.name, v.area || '', ...dates.map(d => getSlotValue(v.id, toDateKey(d))), ms.daysCount, v.targetMonth || 6].map(csvEsc).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `lich-pg-thang-${m + 1}-${y}.csv`; a.click(); URL.revokeObjectURL(a.href);
+        showToast(`Đã xuất file Excel tháng ${m + 1}/${y}`);
+      }
+      function backupJSON() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sao-luu-lich-pg-${toDateKey(new Date())}.json`; a.click(); URL.revokeObjectURL(a.href);
+        showToast('Đã tải file sao lưu JSON');
+      }
+
+      // ---------- Global Render ----------
+      function render() {
+        closePopover();
+        renderNavTabs();
+        if (ui.tab === 'week') renderWeekView();
+        else if (ui.tab === 'month') renderMonthView();
+        else if (ui.tab === 'venues') renderVenuesView();
+        else if (ui.tab === 'pgs') renderPGsView();
+      }
+
+      // ---------- Global Listeners ----------
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => { ui.tab = btn.getAttribute('data-tab'); render(); });
+      });
+      document.getElementById('btn-export-zalo')?.addEventListener('click', copyWeekScheduleZalo);
+      document.getElementById('btn-more-menu')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('more-menu-dropdown').classList.toggle('hidden');
+      });
+      document.getElementById('menu-export-csv')?.addEventListener('click', () => { document.getElementById('more-menu-dropdown').classList.add('hidden'); exportMonthCSV(); });
+      document.getElementById('menu-backup-json')?.addEventListener('click', () => { document.getElementById('more-menu-dropdown').classList.add('hidden'); backupJSON(); });
+      document.getElementById('input-import-json')?.addEventListener('change', (e) => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(reader.result);
+            if (!Array.isArray(p.venues) || !p.schedule) throw new Error();
+            pushUndo('khôi phục JSON');
+            state = { venues: p.venues, pgs: p.pgs || [], schedule: p.schedule, weekRows: p.weekRows || {} };
+            saveState(); render(); showToast('Đã khôi phục dữ liệu');
+          } catch { showToast('File JSON không hợp lệ', 'error'); }
+        };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('menu-load-demo')?.addEventListener('click', () => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        pushUndo('nạp mẫu'); state = createDemoData(); saveState(); ui.weekMonday = toDateKey(getMonday(new Date())); render();
+        showToast('Đã nạp dữ liệu mẫu tham khảo', 'info', { label: 'Hoàn tác', onClick: performUndo });
+      });
+      document.getElementById('menu-clear-schedule')?.addEventListener('click', () => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        pushUndo('xóa lịch'); state.schedule = {}; state.weekRows = {}; saveState(); render();
+        showToast('Đã xóa sạch lịch (giữ nguyên quán & PG)', 'info', { label: 'Hoàn tác', onClick: performUndo });
+      });
+      document.getElementById('menu-reset-all')?.addEventListener('click', () => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        openModal({
+          title: 'Xóa toàn bộ dữ liệu?',
+          bodyHTML: `<p class="text-sm text-[var(--muted-foreground)]">Xóa sạch cả Danh sách quán, Danh sách PG và Lịch đã sắp về trạng thái trống hoàn toàn.</p>`,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="confirm-reset-all" type="button" class="h-9 px-4 rounded-lg text-xs font-semibold tint-error">Xóa toàn bộ</button>
+          `,
+          onOpen: () => {
+            document.getElementById('confirm-reset-all').onclick = () => {
+              pushUndo('xóa toàn bộ'); state = createEmptyState(); saveState(); closeModal(); render();
+              showToast('Đã làm mới toàn bộ về trống', 'info', { label: 'Hoàn tác', onClick: performUndo });
+            };
+          }
+        });
+      });
+
+      document.getElementById('btn-mobile-actions')?.addEventListener('click', () => {
+        openModal({
+          title: 'Chia sẻ & Dữ liệu',
+          bodyHTML: `
+            <div class="space-y-2 text-sm">
+              <button type="button" id="mob-zalo" class="w-full btn-primary h-10 rounded-xl font-medium">Chép lịch tuần gửi Zalo</button>
+              <button type="button" id="mob-csv" class="w-full btn-outline h-10 rounded-xl font-medium">Xuất file Excel (CSV)</button>
+              <button type="button" id="mob-json" class="w-full btn-outline h-10 rounded-xl font-medium">Sao lưu dữ liệu (JSON)</button>
+              <button type="button" id="mob-demo" class="w-full btn-outline h-10 rounded-xl font-medium text-[var(--muted-foreground)]">Nạp dữ liệu mẫu tham khảo</button>
+              <button type="button" id="mob-clear-sched" class="w-full btn-outline h-10 rounded-xl font-medium text-[var(--warning)]">Xóa sạch lịch đã sắp</button>
+              <button type="button" id="mob-reset-all" class="w-full btn-outline h-10 rounded-xl font-medium text-[var(--error)]">Xóa toàn bộ (Quán + PG + Lịch)</button>
+            </div>
+          `,
+          onOpen: () => {
+            document.getElementById('mob-zalo').onclick = () => { closeModal(); copyWeekScheduleZalo(); };
+            document.getElementById('mob-csv').onclick = () => { closeModal(); exportMonthCSV(); };
+            document.getElementById('mob-json').onclick = () => { closeModal(); backupJSON(); };
+            document.getElementById('mob-demo').onclick = () => { pushUndo('nạp mẫu'); state = createDemoData(); saveState(); closeModal(); render(); showToast('Đã nạp mẫu', 'info', { label: 'Hoàn tác', onClick: performUndo }); };
+            document.getElementById('mob-clear-sched').onclick = () => { pushUndo('xóa lịch'); state.schedule = {}; state.weekRows = {}; saveState(); closeModal(); render(); showToast('Đã xóa lịch', 'info', { label: 'Hoàn tác', onClick: performUndo }); };
+            document.getElementById('mob-reset-all').onclick = () => { pushUndo('xóa toàn bộ'); state = createEmptyState(); saveState(); closeModal(); render(); showToast('Đã làm mới toàn bộ', 'info', { label: 'Hoàn tác', onClick: performUndo }); };
+          }
+        });
+      });
+
+      // Popover quick actions
+      document.getElementById('pop-close')?.addEventListener('click', closePopover);
+      document.getElementById('pop-done')?.addEventListener('click', closePopover);
+      document.getElementById('pop-clear')?.addEventListener('click', () => {
+        if (!activePopover) return;
+        const { venueId, dateKey } = activePopover;
+        setSlotValue(venueId, dateKey, ''); saveState(); render();
+      });
+      document.getElementById('pop-quick-add-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!activePopover) return;
+        const inp = document.getElementById('pop-quick-add-input');
+        const name = inp.value.trim();
+        if (!name) return;
+        if (!state.pgs.some(p => normalizeName(p.name) === normalizeName(name))) {
+          state.pgs.push({ id: uid('p'), name, fullName: '', phone: '', note: '', active: true });
+        }
+        const { venueId, dateKey } = activePopover;
+        const arr = parsePGNames(getSlotValue(venueId, dateKey));
+        if (!arr.some(n => normalizeName(n) === normalizeName(name))) arr.push(name);
+        setSlotValue(venueId, dateKey, arr.join(', '));
+        saveState(); render();
+        const newAnchor = document.querySelector(`[data-pg-cell="${venueId}|${dateKey}"]`);
+        if (newAnchor) openPopoverForCell(newAnchor, venueId, dateKey);
+        showToast(`Đã thêm PG "${name}" & gán vào ô`);
+      });
+
+      document.getElementById('modal-close')?.addEventListener('click', closeModal);
+      document.getElementById('modal-root')?.addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
+      document.addEventListener('click', (e) => {
+        const drop = document.getElementById('more-menu-dropdown');
+        if (drop && !drop.classList.contains('hidden') && !e.target.closest('#more-menu-dropdown') && !e.target.closest('#btn-more-menu')) drop.classList.add('hidden');
+        const pop = document.getElementById('pg-popover');
+        if (pop && !pop.classList.contains('hidden') && !e.target.closest('#pg-popover') && !e.target.closest('[data-pg-cell]')) closePopover();
+      });
+
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
+addEventListener('change', (e) => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed.venues) || !parsed.schedule) throw new Error('Invalid format');
+            pushUndo('khôi phục JSON');
+            state = parsed;
+            saveState();
+            render();
+            showToast('Đã khôi phục dữ liệu thành công');
+          } catch {
+            showToast('File JSON không hợp lệ', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('menu-restore-demo')?.addEventListener('click', () => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        pushUndo('nạp lại dữ liệu mẫu');
+        state = createDemoData();
+        saveState();
+        render();
+        showToast('Đã nạp lại dữ liệu mẫu', 'info', { label: 'Hoàn tác', onClick: performUndo });
+      });
+      document.getElementById('menu-clear-all')?.addEventListener('click', () => {
+        document.getElementById('more-menu-dropdown').classList.add('hidden');
+        openModal({
+          title: 'Xóa toàn bộ lịch đã sắp?',
+          bodyHTML: `<p class="text-sm text-[var(--muted-foreground)]">Thao tác này sẽ xóa sạch các ca PG đã nhập (giữ nguyên danh sách quán &amp; danh sách PG). Bạn vẫn có thể bấm Hoàn tác ngay sau đó.</p>`,
+          footerHTML: `
+            <button type="button" onclick="document.getElementById('modal-close').click()" class="btn-outline h-9 px-3.5 rounded-lg text-xs font-medium">Hủy</button>
+            <button id="confirm-clear-schedule" type="button" class="h-9 px-4 rounded-lg text-xs font-medium tint-error font-semibold">Xóa sạch lịch</button>
+          `,
+          onOpen: () => {
+            document.getElementById('confirm-clear-schedule').onclick = () => {
+              pushUndo('xóa sạch lịch');
+              state.schedule = {};
+              saveState();
+              closeModal();
+              render();
+              showToast('Đã xóa toàn bộ lịch', 'info', { label: 'Hoàn tác', onClick: performUndo });
+            };
+          }
+        });
+      });
+
+      document.getElementById('modal-close')?.addEventListener('click', closeModal);
+      document.getElementById('modal-root')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-root') closeModal();
+      });
+      document.getElementById('pop-close')?.addEventListener('click', closePopover);
+      document.getElementById('pop-clear')?.addEventListener('click', () => {
+        if (!activePopover) return;
+        setSlotValue(activePopover.venueId, activePopover.dateKey, '');
+        saveState();
+        if (activePopover.inputEl) activePopover.inputEl.value = '';
+        updateCellDerivedUI();
+        renderPopoverPGList();
+      });
+
+      document.addEventListener('click', (e) => {
+        const drop = document.getElementById('more-menu-dropdown');
+        if (drop && !drop.classList.contains('hidden') && !e.target.closest('#more-menu-dropdown') && !e.target.closest('#btn-more-menu')) {
+          drop.classList.add('hidden');
+        }
+        const pop = document.getElementById('pg-popover');
+        if (pop && !pop.classList.contains('hidden') && !e.target.closest('#pg-popover') && !e.target.closest('[data-open-pop]')) {
+          closePopover();
+        }
+      });
+
+      // Boot
+      loadState();
+      render();
     })();
   </script>
 </body>
